@@ -1,0 +1,579 @@
+---
+globs: "*.js"
+description: "Magento JavaScript coding standards and RequireJS patterns"
+priority: "high"
+tokens: 3200
+excludePatterns: ["*widget*.js", "*jquery*.js"]
+activateOnKeywords: ["define", "require", "module"]
+activateOnFileSize: 50
+tags: ["javascript", "requirejs", "frontend"]
+---
+
+# Magento JavaScript Standards
+
+Based on [Adobe Commerce JavaScript Standards](https://developer.adobe.com/commerce/php/coding-standards/js/) and Magento2 ruleset JavaScript rules.
+
+## Module Definition and RequireJS
+
+### Basic Module Structure
+
+```javascript
+/**
+ * Copyright [year] Adobe
+ * All rights reserved.
+ */
+
+define(["jquery", "underscore", "mage/template", "mage/translate"], function (
+    $,
+    _,
+    mageTemplate,
+    $t
+) {
+    "use strict";
+
+    /**
+     * Custom widget implementation
+     */
+    return {
+        /**
+         * Initialize component
+         */
+        init: function () {
+            this._bind();
+        },
+
+        /**
+         * Bind event handlers
+         * @private
+         */
+        _bind: function () {
+            // Event binding logic
+        },
+    };
+});
+```
+
+### Widget Pattern
+
+```javascript
+define(["jquery", "jquery/ui"], function ($) {
+    "use strict";
+
+    $.widget("vendor.customWidget", {
+        options: {
+            enabled: true,
+            customOption: "default",
+        },
+
+        /**
+         * Widget initialization
+         * @private
+         */
+        _create: function () {
+            this._super();
+            this.element.addClass("custom-widget-initialized");
+            this._bind();
+        },
+
+        /**
+         * Bind event handlers
+         * @private
+         */
+        _bind: function () {
+            this._on({
+                "click .custom-button": this._handleClick,
+            });
+        },
+
+        /**
+         * Handle button click
+         * @param {Event} event - Click event
+         * @private
+         */
+        _handleClick: function (event) {
+            event.preventDefault();
+
+            if (this.options.enabled) {
+                this._trigger("customAction", event, {
+                    data: this.element.data(),
+                });
+            }
+        },
+
+        /**
+         * Destroy widget
+         * @private
+         */
+        _destroy: function () {
+            this.element.removeClass("custom-widget-initialized");
+            this._super();
+        },
+    });
+
+    return $.vendor.customWidget;
+});
+```
+
+## Magento JavaScript Patterns
+
+### UI Component Pattern
+
+```javascript
+define(["uiComponent", "ko", "mage/translate"], function (Component, ko, $t) {
+    "use strict";
+
+    return Component.extend({
+        defaults: {
+            template: "Vendor_Module/component/custom-component",
+            customProperty: "defaultValue",
+        },
+
+        /**
+         * Initialize component
+         */
+        initialize: function () {
+            this._super();
+            this.customObservable = ko.observable(this.customProperty);
+            return this;
+        },
+
+        /**
+         * Get translated label
+         * @returns {String}
+         */
+        getLabel: function () {
+            return $t("Custom Label");
+        },
+
+        /**
+         * Handle user action
+         */
+        handleAction: function () {
+            this.customObservable("Updated Value");
+        },
+    });
+});
+```
+
+### Mixin Pattern
+
+```javascript
+define(["mage/utils/wrapper"], function (wrapper) {
+    "use strict";
+
+    return function (targetModule) {
+        targetModule.prototype.originalMethod = wrapper.wrapSuper(
+            targetModule.prototype.originalMethod,
+            function (originalMethod, param1, param2) {
+                // Before original method execution
+                console.log("Before original method");
+
+                // Call original method
+                var result = originalMethod(param1, param2);
+
+                // After original method execution
+                console.log("After original method");
+
+                return result;
+            }
+        );
+
+        return targetModule;
+    };
+});
+```
+
+## Event Handling and AJAX
+
+### Event Handling
+
+```javascript
+define(["jquery", "mage/translate"], function ($, $t) {
+    "use strict";
+
+    return {
+        /**
+         * Initialize event handlers
+         */
+        init: function () {
+            this._bindEvents();
+        },
+
+        /**
+         * Bind event handlers
+         * @private
+         */
+        _bindEvents: function () {
+            $(document).on(
+                "click",
+                '[data-action="custom-action"]',
+                this._handleCustomAction.bind(this)
+            );
+            $(document).on(
+                "change",
+                ".custom-select",
+                this._handleSelectChange.bind(this)
+            );
+        },
+
+        /**
+         * Handle custom action
+         * @param {Event} event - jQuery event object
+         * @private
+         */
+        _handleCustomAction: function (event) {
+            event.preventDefault();
+
+            var $target = $(event.currentTarget),
+                actionData = $target.data();
+
+            this._performAction(actionData);
+        },
+
+        /**
+         * Perform AJAX action
+         * @param {Object} data - Action data
+         * @private
+         */
+        _performAction: function (data) {
+            $.ajax({
+                url: data.url,
+                type: "POST",
+                dataType: "json",
+                data: data,
+                showLoader: true,
+            })
+                .done(
+                    function (response) {
+                        if (response.success) {
+                            this._handleSuccess(response);
+                        } else {
+                            this._handleError(response.message);
+                        }
+                    }.bind(this)
+                )
+                .fail(
+                    function () {
+                        this._handleError(
+                            $t("An error occurred. Please try again.")
+                        );
+                    }.bind(this)
+                );
+        },
+
+        /**
+         * Handle successful response
+         * @param {Object} response - Server response
+         * @private
+         */
+        _handleSuccess: function (response) {
+            // Success handling logic
+        },
+
+        /**
+         * Handle error response
+         * @param {String} message - Error message
+         * @private
+         */
+        _handleError: function (message) {
+            console.error("Action failed:", message);
+        },
+    };
+});
+```
+
+## Code Quality and Style
+
+### Naming Conventions
+
+```javascript
+// ✅ CORRECT: Proper naming conventions
+var customerData = {},
+    isLoggedIn = false,
+    MAX_RETRY_ATTEMPTS = 3;
+
+function getCustomerName() {
+    return customerData.name;
+}
+
+var MyWidget = {
+    CONSTANT_VALUE: "value",
+
+    publicMethod: function () {
+        this._privateMethod();
+    },
+
+    _privateMethod: function () {
+        // Private method implementation
+    },
+};
+
+// ❌ INCORRECT: Poor naming
+var d = {},
+    flag = false,
+    max = 3;
+
+function get() {
+    return d.n;
+}
+```
+
+### Function Documentation
+
+```javascript
+/**
+ * Calculate product total price with tax
+ *
+ * @param {Number} basePrice - Base product price
+ * @param {Number} taxRate - Tax rate as decimal (0.1 for 10%)
+ * @param {Number} quantity - Product quantity
+ * @returns {Number} Total price including tax
+ */
+function calculateTotalPrice(basePrice, taxRate, quantity) {
+    if (typeof basePrice !== "number" || basePrice < 0) {
+        throw new Error("Base price must be a non-negative number");
+    }
+
+    if (typeof taxRate !== "number" || taxRate < 0) {
+        throw new Error("Tax rate must be a non-negative number");
+    }
+
+    if (typeof quantity !== "number" || quantity <= 0) {
+        throw new Error("Quantity must be a positive number");
+    }
+
+    var subtotal = basePrice * quantity,
+        tax = subtotal * taxRate;
+
+    return subtotal + tax;
+}
+```
+
+### Error Handling
+
+```javascript
+define(["jquery", "mage/translate"], function ($, $t) {
+    "use strict";
+
+    return {
+        /**
+         * Process form data with error handling
+         * @param {Object} formData - Form data to process
+         */
+        processForm: function (formData) {
+            try {
+                this._validateFormData(formData);
+                this._submitForm(formData);
+            } catch (error) {
+                this._handleFormError(error);
+            }
+        },
+
+        /**
+         * Validate form data
+         * @param {Object} formData - Form data to validate
+         * @throws {Error} Validation error
+         * @private
+         */
+        _validateFormData: function (formData) {
+            if (!formData || typeof formData !== "object") {
+                throw new Error($t("Invalid form data provided"));
+            }
+
+            if (!formData.email || !this._isValidEmail(formData.email)) {
+                throw new Error($t("Valid email address is required"));
+            }
+        },
+
+        /**
+         * Handle form processing errors
+         * @param {Error} error - Error object
+         * @private
+         */
+        _handleFormError: function (error) {
+            console.error("Form processing error:", error.message);
+            this._showErrorMessage(error.message);
+        },
+    };
+});
+```
+
+## Performance Best Practices
+
+### Efficient DOM Manipulation
+
+```javascript
+// ✅ CORRECT: Efficient DOM operations
+var $container = $("#product-list"),
+    $products = $container.find(".product-item"),
+    fragment = document.createDocumentFragment();
+
+// Batch DOM operations
+$products.each(function () {
+    var $product = $(this),
+        $cloned = $product.clone();
+
+    fragment.appendChild($cloned[0]);
+});
+
+$container.append(fragment);
+
+// ❌ INCORRECT: Inefficient DOM operations
+$("#product-list .product-item").each(function () {
+    var $product = $(this);
+    $("#target-container").append($product.clone());
+});
+```
+
+### Memory Management
+
+```javascript
+define(["jquery"], function ($) {
+    "use strict";
+
+    return {
+        /**
+         * Initialize component
+         */
+        init: function () {
+            this.eventHandlers = [];
+            this._bindEvents();
+        },
+
+        /**
+         * Bind events with proper cleanup tracking
+         * @private
+         */
+        _bindEvents: function () {
+            var clickHandler = this._handleClick.bind(this),
+                resizeHandler = this._handleResize.bind(this);
+
+            $(document).on("click", ".custom-button", clickHandler);
+            $(window).on("resize", resizeHandler);
+
+            // Track handlers for cleanup
+            this.eventHandlers.push({
+                element: $(document),
+                event: "click",
+                selector: ".custom-button",
+                handler: clickHandler,
+            });
+
+            this.eventHandlers.push({
+                element: $(window),
+                event: "resize",
+                handler: resizeHandler,
+            });
+        },
+
+        /**
+         * Clean up event handlers
+         */
+        destroy: function () {
+            this.eventHandlers.forEach(function (binding) {
+                if (binding.selector) {
+                    binding.element.off(
+                        binding.event,
+                        binding.selector,
+                        binding.handler
+                    );
+                } else {
+                    binding.element.off(binding.event, binding.handler);
+                }
+            });
+
+            this.eventHandlers = [];
+        },
+    };
+});
+```
+
+## Integration with Magento
+
+### Customer Data Integration
+
+```javascript
+define(["Magento_Customer/js/customer-data"], function (customerData) {
+    "use strict";
+
+    return {
+        /**
+         * Get customer information
+         * @returns {Object} Customer data
+         */
+        getCustomerInfo: function () {
+            var customer = customerData.get("customer")();
+
+            return {
+                isLoggedIn: !customer.email ? false : true,
+                email: customer.email || "",
+                name: customer.fullname || "",
+            };
+        },
+
+        /**
+         * Update customer section data
+         * @param {Object} data - Data to update
+         */
+        updateCustomerData: function (data) {
+            customerData.set("customer", data);
+        },
+    };
+});
+```
+
+### Translation Integration
+
+```javascript
+define(["mage/translate"], function ($t) {
+    "use strict";
+
+    return {
+        /**
+         * Get localized messages
+         * @returns {Object} Translated messages
+         */
+        getMessages: function () {
+            return {
+                success: $t("Operation completed successfully"),
+                error: $t("An error occurred. Please try again."),
+                loading: $t("Loading..."),
+                confirm: $t("Are you sure you want to continue?"),
+            };
+        },
+    };
+});
+```
+
+## Common Patterns to Avoid
+
+### Global Variables
+
+```javascript
+// ❌ INCORRECT: Global variable pollution
+window.customGlobal = "value";
+var globalCounter = 0;
+
+// ✅ CORRECT: Encapsulated in module
+define([], function () {
+    "use strict";
+
+    var moduleCounter = 0;
+
+    return {
+        increment: function () {
+            moduleCounter++;
+        },
+    };
+});
+```
+
+### Inline Event Handlers
+
+```html
+<!-- ❌ INCORRECT: Inline JavaScript -->
+<button onclick="doSomething()">Click Me</button>
+
+<!-- ✅ CORRECT: Proper event binding -->
+<button data-action="custom-action">Click Me</button>
+```

@@ -1,0 +1,183 @@
+---
+description: "Magento development workflow and best practices"
+priority: "low"
+tokens: 1100
+activateOnKeywords: ["module", "setup", "cache", "deploy", "composer"]
+activateOnQuery: ["workflow", "development", "setup", "deployment"]
+includePatterns: ["app/code/**", "composer.json", "README.md"]
+tags: ["workflow", "development", "setup", "deployment", "best-practices"]
+---
+
+# Magento Development Guidelines
+
+## Development Workflow
+
+### 1. Environment Setup
+
+```bash
+# Start development environment
+bin/start
+
+# Check system status
+bin/status
+bin/magento cache:status
+```
+
+### 2. Module Development Workflow
+
+```bash
+# Create new module structure
+mkdir -p app/code/Vendor/Module/{etc,Model,Block,Controller,view}
+
+# Register module
+# Create app/code/Vendor/Module/registration.php
+# Create app/code/Vendor/Module/etc/module.xml
+
+# Enable module and upgrade
+bin/magento module:enable Vendor_Module
+bin/magento setup:upgrade
+bin/magento setup:di:compile
+bin/magento cache:flush
+```
+
+### 3. Code Development Cycle
+
+```bash
+# Before coding - check standards
+bin/phpcs --standard=Magento2 app/code/Vendor/Module/
+
+# During development - auto-watch cache
+bin/cache-clean --watch
+
+# After changes - compile and deploy
+bin/magento setup:di:compile
+bin/magento setup:static-content:deploy -f
+bin/magento cache:flush
+
+# Code quality check
+bin/phpcbf --standard=Magento2 app/code/Vendor/Module/
+bin/phpcs --standard=Magento2 app/code/Vendor/Module/
+```
+
+### 4. Database Changes Workflow
+
+```bash
+# Create declarative schema
+# Edit app/code/Vendor/Module/etc/db_schema.xml
+
+# Apply schema changes
+bin/magento setup:upgrade
+bin/magento setup:db-schema:upgrade
+
+# Generate whitelist (if needed)
+bin/magento setup:db-declaration:generate-whitelist
+```
+
+### 5. Frontend Development Workflow
+
+```bash
+# Static content deployment
+bin/magento setup:static-content:deploy -f
+
+# Theme compilation (if using Grunt)
+bin/grunt exec
+bin/grunt less
+
+# Clear static files cache
+bin/magento cache:clean layout block_html collections full_page
+```
+
+### 6. Testing Workflow
+
+```bash
+# Unit tests
+bin/magento dev:tests:run unit
+
+# Integration tests
+bin/setup-integration-tests
+bin/dev-test-run
+
+# Functional tests (MFTF)
+bin/mftf generate:tests
+bin/mftf run:test TestName
+```
+
+### 7. Deployment Preparation
+
+```bash
+# Production mode preparation
+bin/magento deploy:mode:set production
+bin/magento setup:static-content:deploy
+bin/magento setup:di:compile
+
+# Performance optimization
+bin/magento indexer:reindex
+bin/magento cache:enable
+```
+
+## Project Structure
+
+-   `app/` - Application code
+    -   `code/` - Custom modules (`Vendor/Module/`)
+    -   `design/` - Theme files (`frontend/Vendor/theme/`)
+    -   `etc/` - Global configuration files
+-   `pub/` - Public directory
+    -   `static/` - Generated static files
+    -   `media/` - Uploaded media files
+-   `var/` - Variable data, logs, and cache
+-   `vendor/` - Composer dependencies and core Magento
+
+## Development Rules
+
+### Module Development
+
+1. **Naming Convention**
+
+    - Use `Vendor_Module` format
+    - Place modules in `app/code/Vendor/Module/`
+
+2. **Configuration Files**
+
+    - `module.xml` - Module definition
+    - `di.xml` - Dependency injection
+    - `routes.xml` - URL routing
+    - `events.xml` - Event observers
+
+3. **Code Organization**
+    - Controllers in `Controller/`
+    - Models in `Model/`
+    - Block classes in `Block/`
+    - View files in `view/`
+
+### Best Practices
+
+1. **Dependency Injection**
+
+    - Use constructor injection
+    - Avoid object manager direct usage
+    - Define interfaces in `Api/`
+
+2. **Database**
+
+    - Use declarative schema
+    - Follow EAV model for flexible attributes
+    - Use repositories for data access
+
+3. **Frontend**
+    - Use LESS/CSS in `web/css/`
+    - JavaScript in `web/js/`
+    - Templates in `view/frontend/templates/`
+
+### Security Guidelines
+
+-   Escape HTML output
+-   Use prepared statements
+-   Follow ACL for admin resources
+-   Validate user input
+
+### Performance
+
+-   Enable caching
+-   Optimize images
+-   Follow PHP 8.3 best practices
+-   Use indexers appropriately

@@ -1,0 +1,177 @@
+---
+description: "Docker-based development environment tools and commands"
+priority: "low"
+tokens: 1500
+activateOnQuery: ["docker", "bin", "development", "environment", "tools"]
+activateOnKeywords: ["bin/", "docker", "magento", "setup", "cli"]
+includePatterns: ["bin/**", "docker-compose.yml", "README.md"]
+tags: ["docker", "development", "tools", "cli", "environment"]
+---
+
+# Magento Docker Development Tools
+
+This project uses a Docker-based development environment with a comprehensive set of CLI tools located in the `cd ../&& ../bin` directory. These tools simplify Magento development, deployment, and maintenance tasks.
+
+## Core Environment Management
+
+Current ./ magento root path
+
+Docker Container CLI path cd ../ and run the bin/
+
+### Docker Container Management
+
+-   **[start](mdc:../bin/start)** - Start the Docker development environment with dependency checks and optional dev mode
+-   **[stop](mdc:../bin/stop)** - Stop all running Docker containers
+-   **[restart](mdc:../bin/restart)** - Restart the Docker environment
+-   **[status](mdc:../bin/status)** - Check the status of Docker containers
+-   **[remove](mdc:../bin/remove)** - Remove Docker containers
+-   **[removeall](mdc:../bin/removeall)** - Remove all containers and clean up
+-   **[removenetwork](mdc:../bin/removenetwork)** - Remove Docker networks
+-   **[removevolumes](mdc:../bin/removevolumes)** - Remove Docker volumes
+
+### Docker Composition
+
+-   **[docker-compose](mdc:../bin/docker-compose)** - Docker Compose wrapper with environment-specific configurations
+-   **[docker-stats](mdc:../bin/docker-stats)** - Monitor Docker container resource usage
+
+## Magento CLI Tools
+
+### Primary CLI Access
+
+-   **[magento](mdc:../bin/magento)** - Main Magento CLI entry point (wrapper for `bin/magento`)
+-   **[cli](mdc:../bin/cli)** - Generic CLI command executor within Docker containers
+-   **[clinotty](mdc:../bin/clinotty)** - CLI without TTY allocation
+-   **[cliq](mdc:../bin/cliq)** - Quick CLI commands
+
+### Advanced Magento Tools
+
+-   **[n98-magerun2](mdc:../bin/n98-magerun2)** - Enhanced Magento CLI tool with additional commands
+-   **[mftf](mdc:../bin/mftf)** - Magento Functional Testing Framework
+
+## Development Environment Setup
+
+### Initial Setup
+
+-   **[setup](mdc:../bin/setup)** - Complete development environment setup (requires 6GB+ RAM)
+-   **[setup-install](mdc:../bin/setup-install)** - Magento installation process
+-   **[setup-composer-auth](mdc:../bin/setup-composer-auth)** - Configure Composer authentication
+-   **[setup-domain](mdc:../bin/setup-domain)** - Configure domain and SSL certificates
+
+### SSL and Security
+
+-   **[setup-ssl](mdc:../bin/setup-ssl)** - Generate SSL certificates
+-   **[setup-ssl-ca](mdc:../bin/setup-ssl-ca)** - Setup SSL Certificate Authority
+
+### Frontend Development
+
+-   **[setup-grunt](mdc:../bin/setup-grunt)** - Configure Grunt build system
+-   **[setup-pwa-studio](mdc:../bin/setup-pwa-studio)** - PWA Studio setup
+-   **[setup-pwa-studio-sampledata](mdc:../bin/setup-pwa-studio-sampledata)** - PWA Studio with sample data
+-   **[pwa-studio](mdc:../bin/pwa-studio)** - PWA Studio commands
+-   **[grunt](mdc:../bin/grunt)** - Grunt task runner
+-   **[node](mdc:../bin/node)** - Node.js commands
+-   **[npm](mdc:../bin/npm)** - NPM package manager
+
+## Database and Data Management
+
+### Database Access
+
+-   **[mysql](mdc:../bin/mysql)** - MySQL database access
+-   **[mysqldump](mdc:../bin/mysqldump)** - Database backup utility
+-   **[redis](mdc:../bin/redis)** - Redis cache access
+
+### File Management
+
+-   **[copyfromcontainer](mdc:../bin/copyfromcontainer)** - Copy files from Docker containers to host
+-   **[copytocontainer](mdc:../bin/copytocontainer)** - Copy files from host to Docker containers
+-   **[fixowns](mdc:../bin/fixowns)** - Fix file ownership
+-   **[fixperms](mdc:../bin/fixperms)** - Fix file permissions
+
+## Development Tools
+
+### Debugging and Profiling
+
+-   **[debug-cli](mdc:../bin/debug-cli)** - Debug CLI commands
+-   **[xdebug](mdc:../bin/xdebug)** - Xdebug configuration and control
+-   **[spx](mdc:../bin/spx)** - SPX profiler
+-   **[log](mdc:../bin/log)** - View container logs
+
+### Code Quality
+
+-   **[phpcs](mdc:../bin/phpcs)** - PHP Code Sniffer
+-   **[phpcs-json-report](mdc:../bin/phpcs-json-report)** - PHP Code Sniffer JSON reports
+-   **[phpcbf](mdc:../bin/phpcbf)** - PHP Code Beautifier and Fixer
+-   **[analyse](mdc:../bin/analyse)** - Static code analysis
+
+### Testing
+
+-   **[setup-integration-tests](mdc:../bin/setup-integration-tests)** - Setup integration testing environment
+-   **[dev-test-run](mdc:../bin/dev-test-run)** - Run development tests
+
+## Utility Commands
+
+### System Management
+
+-   **[cron](mdc:../bin/cron)** - Cron job management
+-   **[cache-clean](mdc:../bin/cache-clean)** - Cache cleaning with watch mode
+-   **[deploy](mdc:../bin/deploy)** - Deployment commands
+-   **[create-user](mdc:../bin/create-user)** - Create system users
+
+### Development Helpers
+
+-   **[composer](mdc:../bin/composer)** - Composer dependency manager
+-   **[bash](mdc:../bin/bash)** - Bash shell access
+-   **[root](mdc:../bin/root)** - Root user access
+-   **[rootnotty](mdc:../bin/rootnotty)** - Root access without TTY
+-   **[devconsole](mdc:../bin/devconsole)** - Development console
+
+### Version and Environment Info
+
+-   **[magento-version](mdc:../bin/magento-version)** - Display Magento version information
+-   **[check-dependencies](mdc:../bin/check-dependencies)** - Check system dependencies
+-   **[dev-urn-catalog-generate](mdc:../bin/dev-urn-catalog-generate)** - Generate URN catalog for IDEs
+
+## Usage Guidelines
+
+### Environment Requirements
+
+-   **Memory**: Minimum 6GB RAM allocated to Docker
+-   **Storage**: Adequate disk space for containers and volumes
+-   **Network**: Internet access for downloading dependencies
+
+### Common Workflows
+
+1. **Initial Setup**:
+
+    ```bash
+    bin/setup [domain]  # Default: magento.test
+    ```
+
+2. **Daily Development**:
+
+    ```bash
+    bin/start           # Start environment
+    bin/magento ...     # Run Magento commands
+    bin/stop            # Stop when done
+    ```
+
+3. **Cache Management**:
+
+    ```bash
+    bin/magento cache:flush
+    bin/cache-clean --watch
+    ```
+
+4. **Code Quality**:
+    ```bash
+    bin/phpcs
+    bin/phpcbf
+    ```
+
+### Best Practices
+
+-   Always use `bin/start` before development work
+-   Use `bin/fixowns` and `bin/fixperms` after file operations
+-   Monitor logs with `bin/log` for troubleshooting
+-   Use `bin/n98-magerun2` for advanced Magento operations
+-   Keep Docker resources allocated appropriately (6GB+ RAM)

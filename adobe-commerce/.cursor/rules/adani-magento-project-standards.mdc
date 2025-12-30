@@ -1,0 +1,609 @@
+---
+alwaysApply: true
+---
+
+# Adani Magento Project Development Standards
+
+## 🎯 Project Overview
+
+This project follows strict **Adobe Commerce/Magento 2** coding standards and development practices. All code must comply with Magento security requirements, architectural patterns, and performance standards.
+
+## 📋 Critical Development Requirements
+
+### Security Standards (Severity 10 - Must Fix)
+
+-   **Template Output Escaping**: All template output MUST use proper escaping methods
+
+    ```php
+    // ❌ NEVER
+    <h1><?= $block->getTitle() ?></h1>
+
+    // ✅ ALWAYS
+    <h1><?= $block->escapeHtml($block->getTitle()) ?></h1>
+    ```
+
+-   **No Object Manager**: Direct usage of ObjectManager is FORBIDDEN
+
+    ```php
+    // ❌ FORBIDDEN
+    $objectManager = \Magento\Framework\App\ObjectManager::getInstance();
+
+    // ✅ REQUIRED - Use dependency injection
+    public function __construct(
+        private readonly ServiceInterface $service
+    ) {}
+    ```
+
+-   **Class Reference**: Use ::class for all class references
+
+    ```php
+    // ❌ BEFORE
+    $this->get('Magento\Customer\Model\Session');
+
+    // ✅ AFTER
+    $this->get(\Magento\Customer\Model\Session::class);
+    ```
+
+### Architecture Requirements (Severity 8-10)
+
+-   **Service Contracts**: All APIs MUST implement service contracts
+-   **Dependency Injection**: Use constructor injection for all dependencies
+-   **Event-Observer Pattern**: Implement proper event-observer patterns
+-   **Modular Architecture**: Follow Magento's modular architecture principles
+-   **No Raw SQL**: No raw SQL queries without proper escaping
+
+## 📧 Email Template Development Standards
+
+### File Structure Requirements
+
+**Theme-based Customizations (REQUIRED)**:
+
+```
+app/design/frontend/Vendor/Theme/Magento_Sales/email/order_new.html
+```
+
+**Template Structure (MANDATORY)**:
+
+```html
+{{template config_path="design/email/header_template"}}
+<!-- Your email content here -->
+{{template config_path="design/email/footer_template"}}
+```
+
+### Email Template Security
+
+-   **Variable Escaping**: All variables MUST be escaped
+
+    ```html
+    <!-- ❌ DANGEROUS -->
+    <p>{{var user_input_data}}</p>
+
+    <!-- ✅ SECURE -->
+    <p>{{var user_input_data|escape:'html'}}</p>
+    ```
+
+-   **Localization**: Use translation directives
+    ```html
+    {{trans "Thank you for your order from %store_name."
+    store_name=$store.getFrontendName()}}
+    ```
+
+### Email Styling Requirements
+
+-   **Inline CSS**: Use for critical styling (email client compatibility)
+
+    ```html
+    {{inlinecss file="css/email-inline.css"}}
+    ```
+
+-   **Logo Requirements**: JPG/GIF/PNG only, max 2MB, 3x resolution for high-DPI
+
+## 🔧 Development Workflow
+
+### Before Starting Development
+
+```bash
+# Start development environment
+../bin/start
+
+# Check current code quality
+../bin/phpcs --standard=Magento2 app/code/
+```
+
+### During Development
+
+```bash
+# Auto-fix style issues
+../bin/phpcbf --standard=Magento2 app/code/
+
+# Check for remaining issues
+../bin/phpcs --standard=Magento2 app/code/
+```
+
+### After Code Changes
+
+```bash
+# Required Magento commands
+../bin/magento setup:di:compile
+../bin/magento cache:flush
+
+# For static content changes
+../bin/magento setup:static-content:deploy -f
+```
+
+### For Email Template Changes
+
+```bash
+../bin/magento cache:flush
+../bin/magento setup:static-content:deploy -f
+```
+
+## 📊 Code Quality Standards
+
+### Severity Levels
+
+| Level | Type             | Description                  | Action Required |
+| ----- | ---------------- | ---------------------------- | --------------- |
+| 10    | Critical Error   | Security, syntax, deprecated | Must Fix        |
+| 9     | High Warning     | Security risks, bugs         | Should Fix      |
+| 8     | Design Violation | Magento-specific issues      | Should Fix      |
+| 7     | General Warning  | Code quality                 | Nice to Fix     |
+| 6     | Style Warning    | Formatting                   | Nice to Fix     |
+| 5     | Documentation    | DocBlocks                    | Nice to Fix     |
+
+### Code Quality Requirements (Severity 6-7)
+
+-   **PSR-1/PSR-2 Compliance**: All code must follow PSR standards
+-   **Line Length**: Maximum 120 characters per line
+-   **Naming Conventions**: Follow Magento naming conventions
+-   **DocBlocks**: All public methods must have proper DocBlocks
+-   **No Code Duplication**: Avoid duplicate code patterns
+
+## 🧪 Testing Requirements
+
+### Mandatory Testing
+
+-   **Unit Tests**: For all business logic (minimum 80% coverage)
+-   **Integration Tests**: For module interactions
+-   **Functional Tests**: For user workflows
+-   **Email Template Tests**: Cross-client compatibility testing
+
+### Email Client Testing Requirements
+
+**Must test on**:
+
+-   Gmail (web and mobile)
+-   Outlook (desktop and web)
+-   Apple Mail
+-   Mobile email clients
+
+**Recommended Tools**:
+
+-   Litmus (recommended)
+-   Email on Acid
+-   Real device testing
+
+## 📋 PR Review Checklist
+
+### Security Review (Severity 10 - Must Fix)
+
+-   [ ] All template output is properly escaped
+-   [ ] No direct usage of superglobals ($\_GET, $\_POST, etc.)
+-   [ ] No usage of insecure functions (eval, exec, etc.)
+-   [ ] Proper exception handling implemented
+-   [ ] No raw SQL queries without escaping
+
+### Architecture Review (Severity 8-10)
+
+-   [ ] Dependency injection used instead of Object Manager
+-   [ ] Service contracts implemented for APIs
+-   [ ] Literal namespace resolution used (::class)
+-   [ ] Proper modular architecture followed
+-   [ ] Event-observer patterns implemented correctly
+
+### Email Template Review
+
+-   [ ] Header/footer integration implemented
+-   [ ] All variables properly escaped
+-   [ ] CSS inlining functions properly
+-   [ ] Responsive design works on mobile
+-   [ ] Localization functions correctly
+-   [ ] Logo displays at correct size
+-   [ ] Cross-client compatibility tested
+
+### Code Quality Review
+
+-   [ ] PSR-1/PSR-2 compliance maintained
+-   [ ] Line length under 120 characters
+-   [ ] Proper naming conventions followed
+-   [ ] All public methods documented with DocBlocks
+-   [ ] No code duplication
+-   [ ] Unit tests cover business logic
+-   [ ] Integration tests for module interactions
+
+## 🚨 Common Violations and Fixes
+
+### Critical Fixes (Must Implement)
+
+1. **Unescaped Output in Templates**
+
+    ```php
+    // Fix: Add escapeHtml() to all output
+    <?= $block->escapeHtml($block->getValue()) ?>
+    ```
+
+2. **Object Manager Usage**
+
+    ```php
+    // Fix: Use constructor dependency injection
+    public function __construct(private readonly ServiceInterface $service) {}
+    ```
+
+3. **String Literals for Classes**
+    ```php
+    // Fix: Use ::class syntax
+    $this->get(ServiceInterface::class);
+    ```
+
+## 📊 Quality Assurance Commands
+
+### Generate Quality Reports
+
+```bash
+# JSON report for CI/CD
+../bin/phpcs --standard=Magento2 --report=json app/code/ > coding-standards-report.json
+
+# Summary report
+../bin/phpcs --standard=Magento2 --report=summary app/code/
+
+# Detailed report
+../bin/phpcs --standard=Magento2 --report=full app/code/
+```
+
+### CI/CD Integration
+
+```bash
+# Exit with error code if violations found
+../bin/phpcs --standard=Magento2 --error-severity=1 --warning-severity=8 app/code/
+```
+
+## 🎯 Performance Standards
+
+### Email Template Performance
+
+-   Minimize template complexity
+-   Use efficient conditional logic
+-   Avoid nested loops in templates
+-   Cache compiled templates
+-   Test CSS inlining performance
+
+### Code Performance
+
+-   Follow Magento performance best practices
+-   Use proper caching mechanisms
+-   Implement lazy loading where appropriate
+-   Optimize database queries
+-   Monitor service call performance
+
+## 📚 Reference Documentation
+
+-   [Adobe Commerce Coding Standards](https://developer.adobe.com/commerce/php/coding-standards/)
+-   [Magento Email Template Migration Guide](https://developer.adobe.com/commerce/frontend-core/guide/templates/email/)
+-   [Magento Architecture Patterns](https://developer.adobe.com/commerce/php/architecture/)
+
+## 🔗 Related Standards
+
+This rule integrates with the following specialized standards:
+
+-   **PHP Standards**: `.cursor/rules/magento-standards/magento-php-standards.mdc`
+-   **DocBlock Standards**: `.cursor/rules/magento-standards/magento-docblock-standards.mdc`
+-   **Template Standards**: `.cursor/rules/magento-standards/magento-template-standards.mdc`
+-   **XML Standards**: `.cursor/rules/magento-standards/magento-xml-standards.mdc`
+-   **JavaScript Standards**: `.cursor/rules/magento-standards/magento-javascript-standards.mdc`
+
+---
+
+**CRITICAL**: This project requires strict adherence to these standards. All code must pass Severity 10 and 9 checks before PR approval. Email templates must be tested across multiple clients before deployment.
+
+# Adani Magento Project Development Standards
+
+## 🎯 Project Overview
+
+This project follows strict **Adobe Commerce/Magento 2** coding standards and development practices. All code must comply with Magento security requirements, architectural patterns, and performance standards.
+
+## 📋 Critical Development Requirements
+
+### Security Standards (Severity 10 - Must Fix)
+
+-   **Template Output Escaping**: All template output MUST use proper escaping methods
+
+    ```php
+    // ❌ NEVER
+    <h1><?= $block->getTitle() ?></h1>
+
+    // ✅ ALWAYS
+    <h1><?= $block->escapeHtml($block->getTitle()) ?></h1>
+    ```
+
+-   **No Object Manager**: Direct usage of ObjectManager is FORBIDDEN
+
+    ```php
+    // ❌ FORBIDDEN
+    $objectManager = \Magento\Framework\App\ObjectManager::getInstance();
+
+    // ✅ REQUIRED - Use dependency injection
+    public function __construct(
+        private readonly ServiceInterface $service
+    ) {}
+    ```
+
+-   **Class Reference**: Use ::class for all class references
+
+    ```php
+    // ❌ BEFORE
+    $this->get('Magento\Customer\Model\Session');
+
+    // ✅ AFTER
+    $this->get(\Magento\Customer\Model\Session::class);
+    ```
+
+### Architecture Requirements (Severity 8-10)
+
+-   **Service Contracts**: All APIs MUST implement service contracts
+-   **Dependency Injection**: Use constructor injection for all dependencies
+-   **Event-Observer Pattern**: Implement proper event-observer patterns
+-   **Modular Architecture**: Follow Magento's modular architecture principles
+-   **No Raw SQL**: No raw SQL queries without proper escaping
+
+## 📧 Email Template Development Standards
+
+### File Structure Requirements
+
+**Theme-based Customizations (REQUIRED)**:
+
+```
+app/design/frontend/Vendor/Theme/Magento_Sales/email/order_new.html
+```
+
+**Template Structure (MANDATORY)**:
+
+```html
+{{template config_path="design/email/header_template"}}
+<!-- Your email content here -->
+{{template config_path="design/email/footer_template"}}
+```
+
+### Email Template Security
+
+-   **Variable Escaping**: All variables MUST be escaped
+
+    ```html
+    <!-- ❌ DANGEROUS -->
+    <p>{{var user_input_data}}</p>
+
+    <!-- ✅ SECURE -->
+    <p>{{var user_input_data|escape:'html'}}</p>
+    ```
+
+-   **Localization**: Use translation directives
+    ```html
+    {{trans "Thank you for your order from %store_name."
+    store_name=$store.getFrontendName()}}
+    ```
+
+### Email Styling Requirements
+
+-   **Inline CSS**: Use for critical styling (email client compatibility)
+
+    ```html
+    {{inlinecss file="css/email-inline.css"}}
+    ```
+
+-   **Logo Requirements**: JPG/GIF/PNG only, max 2MB, 3x resolution for high-DPI
+
+## 🔧 Development Workflow
+
+### Before Starting Development
+
+```bash
+# Start development environment
+../bin/start
+
+# Check current code quality
+../bin/phpcs --standard=Magento2 app/code/
+```
+
+### During Development
+
+```bash
+# Auto-fix style issues
+../bin/phpcbf --standard=Magento2 app/code/
+
+# Check for remaining issues
+../bin/phpcs --standard=Magento2 app/code/
+```
+
+### After Code Changes
+
+```bash
+# Required Magento commands
+../bin/magento setup:di:compile
+../bin/magento cache:flush
+
+# For static content changes
+../bin/magento setup:static-content:deploy -f
+```
+
+### For Email Template Changes
+
+```bash
+../bin/magento cache:flush
+../bin/magento setup:static-content:deploy -f
+```
+
+## 📊 Code Quality Standards
+
+### Severity Levels
+
+| Level | Type             | Description                  | Action Required |
+| ----- | ---------------- | ---------------------------- | --------------- |
+| 10    | Critical Error   | Security, syntax, deprecated | Must Fix        |
+| 9     | High Warning     | Security risks, bugs         | Should Fix      |
+| 8     | Design Violation | Magento-specific issues      | Should Fix      |
+| 7     | General Warning  | Code quality                 | Nice to Fix     |
+| 6     | Style Warning    | Formatting                   | Nice to Fix     |
+| 5     | Documentation    | DocBlocks                    | Nice to Fix     |
+
+### Code Quality Requirements (Severity 6-7)
+
+-   **PSR-1/PSR-2 Compliance**: All code must follow PSR standards
+-   **Line Length**: Maximum 120 characters per line
+-   **Naming Conventions**: Follow Magento naming conventions
+-   **DocBlocks**: All public methods must have proper DocBlocks
+-   **No Code Duplication**: Avoid duplicate code patterns
+
+## 🧪 Testing Requirements
+
+### Mandatory Testing
+
+-   **Unit Tests**: For all business logic (minimum 80% coverage)
+-   **Integration Tests**: For module interactions
+-   **Functional Tests**: For user workflows
+-   **Email Template Tests**: Cross-client compatibility testing
+
+### Email Client Testing Requirements
+
+**Must test on**:
+
+-   Gmail (web and mobile)
+-   Outlook (desktop and web)
+-   Apple Mail
+-   Mobile email clients
+
+**Recommended Tools**:
+
+-   Litmus (recommended)
+-   Email on Acid
+-   Real device testing
+
+## 📋 PR Review Checklist
+
+### Security Review (Severity 10 - Must Fix)
+
+-   [ ] All template output is properly escaped
+-   [ ] No direct usage of superglobals ($\_GET, $\_POST, etc.)
+-   [ ] No usage of insecure functions (eval, exec, etc.)
+-   [ ] Proper exception handling implemented
+-   [ ] No raw SQL queries without escaping
+
+### Architecture Review (Severity 8-10)
+
+-   [ ] Dependency injection used instead of Object Manager
+-   [ ] Service contracts implemented for APIs
+-   [ ] Literal namespace resolution used (::class)
+-   [ ] Proper modular architecture followed
+-   [ ] Event-observer patterns implemented correctly
+
+### Email Template Review
+
+-   [ ] Header/footer integration implemented
+-   [ ] All variables properly escaped
+-   [ ] CSS inlining functions properly
+-   [ ] Responsive design works on mobile
+-   [ ] Localization functions correctly
+-   [ ] Logo displays at correct size
+-   [ ] Cross-client compatibility tested
+
+### Code Quality Review
+
+-   [ ] PSR-1/PSR-2 compliance maintained
+-   [ ] Line length under 120 characters
+-   [ ] Proper naming conventions followed
+-   [ ] All public methods documented with DocBlocks
+-   [ ] No code duplication
+-   [ ] Unit tests cover business logic
+-   [ ] Integration tests for module interactions
+
+## 🚨 Common Violations and Fixes
+
+### Critical Fixes (Must Implement)
+
+1. **Unescaped Output in Templates**
+
+    ```php
+    // Fix: Add escapeHtml() to all output
+    <?= $block->escapeHtml($block->getValue()) ?>
+    ```
+
+2. **Object Manager Usage**
+
+    ```php
+    // Fix: Use constructor dependency injection
+    public function __construct(private readonly ServiceInterface $service) {}
+    ```
+
+3. **String Literals for Classes**
+    ```php
+    // Fix: Use ::class syntax
+    $this->get(ServiceInterface::class);
+    ```
+
+## 📊 Quality Assurance Commands
+
+### Generate Quality Reports
+
+```bash
+# JSON report for CI/CD
+../bin/phpcs --standard=Magento2 --report=json app/code/ > coding-standards-report.json
+
+# Summary report
+../bin/phpcs --standard=Magento2 --report=summary app/code/
+
+# Detailed report
+../bin/phpcs --standard=Magento2 --report=full app/code/
+```
+
+### CI/CD Integration
+
+```bash
+# Exit with error code if violations found
+../bin/phpcs --standard=Magento2 --error-severity=1 --warning-severity=8 app/code/
+```
+
+## 🎯 Performance Standards
+
+### Email Template Performance
+
+-   Minimize template complexity
+-   Use efficient conditional logic
+-   Avoid nested loops in templates
+-   Cache compiled templates
+-   Test CSS inlining performance
+
+### Code Performance
+
+-   Follow Magento performance best practices
+-   Use proper caching mechanisms
+-   Implement lazy loading where appropriate
+-   Optimize database queries
+-   Monitor service call performance
+
+## 📚 Reference Documentation
+
+-   [Adobe Commerce Coding Standards](https://developer.adobe.com/commerce/php/coding-standards/)
+-   [Magento Email Template Migration Guide](https://developer.adobe.com/commerce/frontend-core/guide/templates/email/)
+-   [Magento Architecture Patterns](https://developer.adobe.com/commerce/php/architecture/)
+
+## 🔗 Related Standards
+
+This rule integrates with the following specialized standards:
+
+-   **PHP Standards**: `.cursor/rules/magento-standards/magento-php-standards.mdc`
+-   **DocBlock Standards**: `.cursor/rules/magento-standards/magento-docblock-standards.mdc`
+-   **Template Standards**: `.cursor/rules/magento-standards/magento-template-standards.mdc`
+-   **XML Standards**: `.cursor/rules/magento-standards/magento-xml-standards.mdc`
+-   **JavaScript Standards**: `.cursor/rules/magento-standards/magento-javascript-standards.mdc`
+
+---
+
+**CRITICAL**: This project requires strict adherence to these standards. All code must pass Severity 10 and 9 checks before PR approval. Email templates must be tested across multiple clients before deployment.

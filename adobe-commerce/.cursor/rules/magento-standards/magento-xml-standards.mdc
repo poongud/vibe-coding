@@ -1,0 +1,338 @@
+---
+globs: "*.xml"
+description: "Magento XML configuration file standards and best practices"
+priority: "high"
+tokens: 2200
+activateOnKeywords: ["<config", "<module", "<preference", "<type", "<plugin"]
+includePatterns: ["app/code/**/etc/**", "**/etc/**"]
+excludePatterns: ["vendor/**", "generated/**"]
+tags: ["xml", "configuration", "di", "layout", "module"]
+---
+
+# Magento XML Configuration Standards
+
+Based on Magento2 ruleset XML validation rules and configuration best practices.
+
+## File Headers and Structure
+
+### XML Declaration and License
+
+```xml
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright [year] Adobe
+ * All rights reserved.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- Configuration content -->
+</config>
+```
+
+## Core Configuration Files
+
+### module.xml - Module Declaration
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="Vendor_ModuleName" setup_version="1.0.0">
+        <sequence>
+            <module name="Magento_Catalog"/>
+            <module name="Magento_Customer"/>
+        </sequence>
+    </module>
+</config>
+```
+
+### di.xml - Dependency Injection Configuration
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!-- Interface Preferences -->
+    <preference for="Vendor\Module\Api\ServiceInterface"
+                type="Vendor\Module\Model\Service"/>
+
+    <!-- Constructor Arguments -->
+    <type name="Vendor\Module\Model\Service">
+        <arguments>
+            <argument name="logger" xsi:type="object">Psr\Log\LoggerInterface</argument>
+            <argument name="config" xsi:type="array">
+                <item name="cache_lifetime" xsi:type="number">3600</item>
+                <item name="enable_debug" xsi:type="boolean">false</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Plugins -->
+    <type name="Magento\Catalog\Model\Product">
+        <plugin name="vendor_module_product_plugin"
+                type="Vendor\Module\Plugin\Product\AroundSave"
+                sortOrder="10"/>
+    </type>
+
+    <!-- Virtual Types -->
+    <virtualType name="Vendor\Module\Model\SpecializedService"
+                 type="Vendor\Module\Model\GenericService">
+        <arguments>
+            <argument name="serviceType" xsi:type="string">specialized</argument>
+        </arguments>
+    </virtualType>
+</config>
+```
+
+### routes.xml - URL Routing
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
+    <router id="standard">
+        <route id="vendor_module" frontName="customroute">
+            <module name="Vendor_Module"/>
+        </route>
+    </router>
+</config>
+```
+
+## Database Schema Configuration
+
+### db_schema.xml - Declarative Schema
+
+```xml
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+
+    <table name="vendor_module_entity" resource="default" engine="innodb" comment="Custom Entity Table">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+        <column xsi:type="varchar" name="name" nullable="false" length="255" comment="Entity Name"/>
+        <column xsi:type="text" name="description" nullable="true" comment="Entity Description"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Created At"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP"
+                on_update="true" comment="Updated At"/>
+
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+
+        <constraint xsi:type="unique" referenceId="VENDOR_MODULE_ENTITY_NAME">
+            <column name="name"/>
+        </constraint>
+
+        <index referenceId="VENDOR_MODULE_ENTITY_CREATED_AT" indexType="btree">
+            <column name="created_at"/>
+        </index>
+    </table>
+</schema>
+```
+
+## Event Configuration
+
+### events.xml - Event Observers
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+
+    <event name="catalog_product_save_after">
+        <observer name="vendor_module_product_save_observer"
+                  instance="Vendor\Module\Observer\ProductSaveObserver"/>
+    </event>
+
+    <event name="customer_login">
+        <observer name="vendor_module_customer_login"
+                  instance="Vendor\Module\Observer\CustomerLoginObserver"
+                  disabled="false"/>
+    </event>
+</config>
+```
+
+## Layout Configuration
+
+### Layout XML Structure
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+
+    <head>
+        <title>Custom Page Title</title>
+        <css src="Vendor_Module::css/custom-styles.css"/>
+    </head>
+
+    <body>
+        <referenceContainer name="content">
+            <block class="Vendor\Module\Block\CustomBlock"
+                   name="vendor.module.custom.block"
+                   template="Vendor_Module::custom/block.phtml">
+                <arguments>
+                    <argument name="custom_data" xsi:type="array">
+                        <item name="title" xsi:type="string">Custom Title</item>
+                        <item name="show_description" xsi:type="boolean">true</item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+
+        <referenceBlock name="head.additional">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="vendor.module.head.script"
+                   template="Vendor_Module::head/custom-script.phtml"/>
+        </referenceBlock>
+    </body>
+</page>
+```
+
+## System Configuration
+
+### system.xml - Admin Configuration
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+
+    <system>
+        <tab id="vendor_extensions" translate="label" sortOrder="400">
+            <label>Vendor Extensions</label>
+        </tab>
+
+        <section id="vendor_module" translate="label" sortOrder="130" showInDefault="1" showInWebsite="1" showInStore="1">
+            <class>separator-top</class>
+            <label>Module Configuration</label>
+            <tab>vendor_extensions</tab>
+            <resource>Vendor_Module::config</resource>
+
+            <group id="general" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>General Settings</label>
+
+                <field id="enabled" translate="label" type="select" sortOrder="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Module</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+
+                <field id="api_key" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>API Key</label>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>
+```
+
+## Legacy Configuration Issues (Severity 10)
+
+### Obsolete Configuration Nodes
+
+```xml
+<!-- ❌ INCORRECT: Obsolete config nodes -->
+<config>
+    <global>
+        <models>
+            <!-- Legacy Magento 1.x style -->
+        </models>
+    </global>
+</config>
+
+<!-- ✅ CORRECT: Modern Magento 2 configuration -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Interface" type="Implementation"/>
+</config>
+```
+
+### Class References in Configuration
+
+```xml
+<!-- ✅ CORRECT: Valid class references -->
+<type name="Magento\Catalog\Model\Product">
+    <plugin name="example_plugin" type="Vendor\Module\Plugin\ProductPlugin"/>
+</type>
+
+<!-- ❌ INCORRECT: Invalid or non-existent class references -->
+<type name="NonExistent\Class\Name">
+    <plugin name="broken_plugin" type="Also\NonExistent\Plugin"/>
+</type>
+```
+
+## Widget Configuration
+
+### widget.xml - Widget Declaration
+
+```xml
+<?xml version="1.0"?>
+<widgets xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Widget:etc/widget.xsd">
+
+    <widget id="vendor_module_custom_widget" class="Vendor\Module\Block\Widget\Custom">
+        <label translate="true">Custom Widget</label>
+        <description translate="true">Display custom content</description>
+        <parameters>
+            <parameter name="title" xsi:type="text" required="true" visible="true">
+                <label translate="true">Title</label>
+            </parameter>
+            <parameter name="show_description" xsi:type="select" visible="true">
+                <label translate="true">Show Description</label>
+                <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            </parameter>
+        </parameters>
+    </widget>
+</widgets>
+```
+
+## ACL Configuration
+
+### acl.xml - Access Control Lists
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Vendor_Module::menu" title="Module Menu" sortOrder="50">
+                    <resource id="Vendor_Module::config" title="Configuration" sortOrder="10"/>
+                    <resource id="Vendor_Module::manage" title="Manage Items" sortOrder="20"/>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>
+```
+
+## Best Practices for XML Configuration
+
+### Schema Validation
+
+-   Always include proper XSD schema references
+-   Validate XML against schemas during development
+-   Use IDE schema validation features
+
+### Naming Conventions
+
+-   Use lowercase with underscores for element names
+-   Prefix custom configurations with vendor/module name
+-   Follow existing Magento naming patterns
+
+### Performance Considerations
+
+-   Minimize complex configurations in frequently loaded files
+-   Use appropriate caching for heavy configurations
+-   Group related configurations logically
+
+### Security Guidelines
+
+-   Encrypt sensitive configuration values
+-   Use proper ACL restrictions for admin configurations
+-   Validate configuration input in backend models

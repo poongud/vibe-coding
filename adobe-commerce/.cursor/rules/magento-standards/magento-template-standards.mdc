@@ -1,0 +1,268 @@
+---
+globs: "*.phtml"
+description: "Magento template (PHTML) security and coding standards"
+priority: "critical"
+tokens: 800
+activateOnKeywords: ["<?=", "<?php", "escapeHtml", "escapeUrl", "$block"]
+includePatterns: ["**/view/**/templates/**", "**/templates/**"]
+tags: ["security", "xss", "template", "phtml", "frontend"]
+---
+
+# Magento Template (PHTML) Standards
+
+Based on Magento2 ruleset security rules and template best practices.
+
+## Critical Security Requirements (Severity 10)
+
+### XSS Prevention - Always Escape Output
+
+```php
+<?php // ✅ CORRECT: Escaped output ?>
+<h1><?= $block->escapeHtml($block->getTitle()) ?></h1>
+<p><?= $block->escapeHtml($block->getDescription()) ?></p>
+<a href="<?= $block->escapeUrl($block->getProductUrl()) ?>">
+    <?= $block->escapeHtml($block->getProductName()) ?>
+</a>
+
+<?php // ❌ INCORRECT: Unescaped output (Security vulnerability) ?>
+<h1><?= $block->getTitle() ?></h1>
+<p><?= $block->getDescription() ?></p>
+```
+
+### Escape Methods by Context
+
+-   **`escapeHtml()`**: For HTML content and attributes
+-   **`escapeUrl()`**: For URLs and hrefs
+-   **`escapeJs()`**: For JavaScript strings
+-   **`escapeCss()`**: For CSS values
+-   **`escapeHtmlAttr()`**: For HTML attribute values
+
+### HTML Attribute Escaping
+
+```php
+<?php // ✅ CORRECT: Proper attribute escaping ?>
+<div class="<?= $block->escapeHtmlAttr($block->getCssClass()) ?>"
+     data-product-id="<?= $block->escapeHtmlAttr($block->getProductId()) ?>"
+     title="<?= $block->escapeHtmlAttr($block->getTooltip()) ?>">
+    Content
+</div>
+```
+
+## Template Structure and Organization
+
+### File Headers
+
+```php
+<?php
+/**
+ * Copyright [year] Adobe
+ * All rights reserved.
+ */
+
+/** @var \Magento\Catalog\Block\Product\View $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+```
+
+### Block Type Hinting
+
+```php
+<?php
+/**
+ * @var \Magento\Catalog\Block\Product\View $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+?>
+```
+
+## Business Logic Restrictions
+
+### Avoid Complex Logic in Templates
+
+```php
+<?php // ✅ CORRECT: Simple display logic ?>
+<?php if ($block->hasProducts()): ?>
+    <div class="products-list">
+        <?php foreach ($block->getProducts() as $product): ?>
+            <div class="product-item">
+                <?= $block->escapeHtml($product->getName()) ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+
+<?php // ❌ INCORRECT: Complex business logic in template ?>
+<?php
+$discountedProducts = [];
+foreach ($block->getAllProducts() as $product) {
+    if ($product->getPrice() > 100 && $product->getDiscount() > 0.1) {
+        $discountedProducts[] = $product;
+    }
+}
+// Move this logic to Block class
+?>
+```
+
+### Use Block Methods for Data Processing
+
+```php
+<?php // ✅ CORRECT: Data comes from block ?>
+<?php if ($block->shouldShowSpecialPrice()): ?>
+    <span class="special-price">
+        <?= $block->escapeHtml($block->getFormattedSpecialPrice()) ?>
+    </span>
+<?php endif; ?>
+```
+
+## HTML and Formatting Standards
+
+### Self-Closing Tags (Severity 10)
+
+```html
+<!-- ✅ CORRECT: Proper self-closing tags -->
+<img src="image.jpg" alt="Product" />
+<br />
+<hr />
+<input type="text" name="search" />
+
+<!-- ❌ INCORRECT: Missing self-closing syntax -->
+<img src="image.jpg" alt="Product" />
+<br />
+<hr />
+```
+
+### Collapsible Attributes
+
+```html
+<!-- ✅ CORRECT: Proper boolean attributes -->
+<input type="checkbox" checked="checked" disabled="disabled" />
+<option selected="selected">Option</option>
+
+<!-- ❌ INCORRECT: Collapsible attributes -->
+<input type="checkbox" checked disabled />
+<option selected>Option</option>
+```
+
+## Object Manager Usage
+
+### Forbidden Patterns
+
+```php
+<?php // ❌ INCORRECT: Direct Object Manager usage ?>
+<?php
+$objectManager = \Magento\Framework\App\ObjectManager::getInstance();
+$customerSession = $objectManager->get(\Magento\Customer\Model\Session::class);
+?>
+
+<?php // ✅ CORRECT: Use dependency injection in Block ?>
+<?php // This logic should be in the Block class constructor ?>
+```
+
+## JavaScript Integration in Templates
+
+### Inline JavaScript Security
+
+```php
+<script type="text/x-magento-init">
+{
+    ".product-form": {
+        "Magento_Catalog/js/product-form": {
+            "productId": "<?= $block->escapeJs($block->getProductId()) ?>",
+            "productName": "<?= $block->escapeJs($block->getProductName()) ?>"
+        }
+    }
+}
+</script>
+```
+
+### Secure HTML Renderer for Dynamic Content
+
+```php
+<?php
+$scriptString = <<<EOD
+require(['jquery'], function($) {
+    var productId = '{$block->escapeJs($block->getProductId())}';
+    // JavaScript code
+});
+EOD;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>
+```
+
+## Template Performance
+
+### Minimize PHP Logic
+
+-   Keep PHP code minimal in templates
+-   Use block methods for data preparation
+-   Cache expensive operations in block layer
+
+### Efficient Loops
+
+```php
+<?php // ✅ CORRECT: Efficient product iteration ?>
+<?php $products = $block->getProducts(); ?>
+<?php if (!empty($products)): ?>
+    <div class="product-grid">
+        <?php foreach ($products as $product): ?>
+            <div class="product-item">
+                <?= $block->escapeHtml($product->getName()) ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+```
+
+## Deprecated Patterns to Avoid
+
+### Legacy Template Syntax
+
+```php
+<?php // ❌ INCORRECT: Legacy $this usage ?>
+<h1><?= $this->escapeHtml($this->getTitle()) ?></h1>
+
+<?php // ✅ CORRECT: Use $block ?>
+<h1><?= $block->escapeHtml($block->getTitle()) ?></h1>
+```
+
+### Direct Helper Usage
+
+```php
+<?php // ❌ INCORRECT: Direct helper instantiation ?>
+<?php $helper = new \Magento\Framework\Pricing\Helper\Data(); ?>
+
+<?php // ✅ CORRECT: Helper injected through block ?>
+<?= $block->escapeHtml($block->formatPrice($price)) ?>
+```
+
+## Template Comments and Documentation
+
+### Template Purpose Documentation
+
+```php
+<?php
+/**
+ * Product list template
+ *
+ * Displays paginated product grid with filters
+ * Used in: Category pages, Search results
+ */
+?>
+
+<?php /** @var \Magento\Catalog\Block\Product\ListProduct $block */ ?>
+```
+
+## File Organization
+
+### Template Location Patterns
+
+-   `view/frontend/templates/` - Frontend templates
+-   `view/adminhtml/templates/` - Admin templates
+-   `view/base/templates/` - Shared templates
+
+### Naming Conventions
+
+-   Use kebab-case for template file names
+-   Group related templates in subdirectories
+-   Match template names to their purpose

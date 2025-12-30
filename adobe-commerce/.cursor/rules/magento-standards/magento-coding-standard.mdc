@@ -1,0 +1,71 @@
+---
+globs: ["*.php", "*.phtml"]
+description: "Core Magento coding standards and security principles"
+priority: "critical"
+tokens: 400
+activateOnKeywords: ["class", "function", "namespace"]
+tags: ["security", "standards", "core"]
+---
+
+# Magento Coding Standard - Core Principles
+
+Based on the [Magento Coding Standard](https://github.com/magento/magento-coding-standard) and [Adobe Commerce PHP Standards](https://developer.adobe.com/commerce/php/coding-standards/php/).
+
+## Severity Levels (from ruleset.xml)
+
+-   **Severity 10 (Critical Errors)**: Security issues, syntax errors, deprecated functions
+-   **Severity 9 (High Warnings)**: Potential security and bug-causing issues
+-   **Severity 8 (Medium Warnings)**: Magento-specific design violations
+-   **Severity 7 (General Warnings)**: General code quality issues
+-   **Severity 6 (Style Warnings)**: Code formatting and style issues
+-   **Severity 5 (Documentation)**: PHPDoc and commenting issues
+
+## Core Standards Compliance
+
+### PSR Standards
+
+-   **PSR-1**: Basic coding standard compliance
+-   **PSR-2**: Coding style guide compliance
+-   **PSR-12**: Extended coding style guide
+
+### Critical Security Rules (Severity 10)
+
+-   No unescaped output in templates
+-   No usage of insecure functions (`eval`, `exec`, etc.)
+-   No direct usage of superglobals ($\_GET, $\_POST, etc.)
+-   Proper exception handling required
+-   No raw SQL queries without proper escaping
+
+### Magento-Specific Requirements
+
+-   Use dependency injection instead of Object Manager
+-   Follow modular architecture principles
+-   Use service contracts for API interactions
+-   Implement proper event-observer patterns
+-   Use literal namespace resolution with `::class` keyword
+
+## File Extensions Covered
+
+-   `.php` - PHP source files
+-   `.phtml` - Template files
+-   `.xml` - Configuration files
+-   `.js` - JavaScript files
+-   `.less` - CSS preprocessor files
+-   `.graphqls` - GraphQL schema files
+
+## Line Length and Formatting
+
+-   Maximum line length: **120 characters**
+-   Use spaces for indentation (no tabs)
+-   Unix line endings (LF)
+-   No trailing whitespace
+
+## Excluded Patterns (Testing/Development)
+
+-   `*/_files/*` - Test fixture files
+-   `*/Fixtures/*` - Test fixtures
+-   `*/Test/*` - Test directories
+-   `*Test.php` - Test classes
+-   `*/tests/*` - Test directories
+-   `*/lib/*` - Third-party libraries
+-   `*\.min\.js$` - Minified JavaScript files

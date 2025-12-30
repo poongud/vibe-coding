@@ -1,0 +1,1001 @@
+---
+alwaysApply: true
+---
+
+# Magento Coding Standards Suite
+
+Comprehensive coding standards for Magento 2 development based on [Adobe Commerce Standards](https://developer.adobe.com/commerce/php/coding-standards/) and the [Magento Coding Standard Ruleset](vendor/magento/magento-coding-standard/Magento2/ruleset.xml).
+
+## 📁 Standards Organization
+
+### Core Framework Standards
+
+-   **[Foundation](mdc:.cursor/rules/magento-standards/magento-coding-standard.mdc)** - Core principles, severity levels, and security requirements
+-   **[Overview](mdc:.cursor/rules/magento-standards/magento-overview.mdc)** - Complete development workflow and architectural patterns
+
+### Development Environment Standards
+
+-   **[Docker Development Tools](mdc:.cursor/rules/magento-standards/magento-docker-bin-tools.mdc)** - Docker-based development environment CLI tools and workflows
+
+### Language-Specific Standards
+
+-   **[PHP Standards](mdc:.cursor/rules/magento-standards/magento-php-standards.mdc)** - PHP coding standards (\*.php files)
+-   **[Adobe PHP Security](mdc:.cursor/rules/magento-standards/adobe-php-security.mdc)** - Enterprise security standards (\*.php files)
+-   **[DocBlock Standards](mdc:.cursor/rules/magento-standards/magento-docblock-standards.mdc)** - Documentation requirements
+-   **[Template Standards](mdc:.cursor/rules/magento-standards/magento-template-standards.mdc)** - PHTML security (\*.phtml files)
+-   **[Email Template Standards](mdc:.cursor/rules/magento-standards/magento-email-template-standards.mdc)** - Email template development and customization
+-   **[XML Standards](mdc:.cursor/rules/magento-standards/magento-xml-standards.mdc)** - Configuration files (\*.xml files)
+-   **[JavaScript Standards](mdc:.cursor/rules/magento-standards/magento-javascript-standards.mdc)** - JS/RequireJS patterns (\*.js files)
+-   **[jQuery Widget Standards](mdc:.cursor/rules/magento-standards/magento-jquery-widget-standards.mdc)** - Widget development
+
+## 📧 Email Template Standards
+
+### File Structure and Location
+
+Email templates are stored in the `<module_dir>/view/<area>/email` directory of their respective modules. For example:
+
+-   **Sales module**: `<Magento_Sales_module_dir>/view/frontend/email/order_new.html`
+-   **Customer module**: `<Magento_Customer_module_dir>/view/frontend/email/account_new.html`
+
+### Customization Methods
+
+#### 1. Theme-based Customizations (Recommended)
+
+**Pattern**: `<theme_dir>/<ModuleVendorName>_<ModuleName>/email`
+
+**Example**: To override the New Order email template:
+
+```
+app/design/frontend/Vendor/Theme/Magento_Sales/email/order_new.html
+```
+
+**Benefits**:
+
+-   Version controlled
+-   Easier to maintain
+-   Follows Magento best practices
+-   Template fallback support
+
+#### 2. Admin-based Customizations
+
+**Location**: Admin > **MARKETING** > Communications > **Email Templates**
+
+**Process**:
+
+1. Create new template or edit existing
+2. Load default template as starting point
+3. Customize content and styles
+4. Configure template usage in **STORES** > Settings > **Configuration** > SALES > **Sales Emails**
+
+### Template Structure Requirements
+
+#### Header and Footer Integration
+
+Every frontend email template must include:
+
+```html
+{{template config_path="design/email/header_template"}}
+<!-- Your email content here -->
+{{template config_path="design/email/footer_template"}}
+```
+
+**Default locations**:
+
+-   Header: `<Magento_Email_module_dir>/view/frontend/email/header.html`
+-   Footer: `<Magento_Email_module_dir>/view/frontend/email/footer.html`
+
+#### CSS and Styling
+
+**Inline CSS (Required for email clients)**:
+
+```html
+{{inlinecss file="css/email-inline.css"}}
+```
+
+**Non-inline CSS (Optional)**:
+
+```html
+{{css file="css/email.css"}}
+```
+
+**Important**: Most email clients (Gmail, Outlook) only support inline styles. Use the `inlinecss` directive for critical styling.
+
+### Content Customization Standards
+
+#### 1. System Variables Usage
+
+**Store Information Variables**:
+
+```html
+{{var store.getFrontendName()}}
+<!-- Store name -->
+{{var store_email}}
+<!-- Store email -->
+{{var store_phone}}
+<!-- Store phone -->
+{{var store_hours}}
+<!-- Store hours -->
+{{config path="general/store_information/hours"}}
+<!-- Direct config access -->
+```
+
+**Template-specific Variables**:
+
+-   Check `<!--@vars @-->` comment at top of default templates
+-   Variables available depend on template type and installed extensions
+
+#### 2. Localization Standards
+
+**Translation Directive**:
+
+```html
+{{trans "Thank you for your order from %store_name."
+store_name=$store.getFrontendName()}} {{trans "Dear %first_name %last_name,"
+first_name=$first_name last_name=$last_name}}
+```
+
+**Requirements**:
+
+-   All user-facing strings must use `{{trans}}` directive
+-   Support multiple named parameters
+-   No spaces in variable assignment
+-   Exception: values in brackets can contain spaces
+
+#### 3. Custom Variables
+
+**Admin Configuration**: **SYSTEM** > Other Settings > **Custom Variables**
+
+**Usage in Templates**:
+
+```html
+{{var custom_variable_name}}
+```
+
+### Logo and Branding Standards
+
+#### Logo Requirements
+
+**File Format**: JPG, GIF, or PNG (no SVG support)
+**File Size**: Maximum 2MB (configurable)
+**Resolution**: 3x display size for high-DPI support
+
+-   Display area: 200px × 100px
+-   Logo file: 600px × 300px
+
+#### Theme-based Logo Customization
+
+**File Location**: `<theme_dir>/Magento_Email/web/logo_email.png`
+
+**Header Template Override**: Copy `<Magento_Email_module_dir>/view/frontend/email/header.html` to `<theme_dir>/Magento_Email/email/header.html`
+
+**Size Configuration**:
+
+```html
+{{if logo_width}} width="{{var logo_width}}" {{else}} width="200" {{/if}} {{if
+logo_height}} height="{{var logo_height}}" {{else}} height="100" {{/if}}
+```
+
+#### Admin-based Logo Configuration
+
+**Location**: **CONTENT** > Design > **Configuration** > **Transactional Emails**
+
+**Settings**:
+
+-   Logo Image upload
+-   Alternative text
+-   Logo Width and Height
+
+### Security and Best Practices
+
+#### Critical Security Requirements (Severity 10)
+
+-   [ ] All template output uses proper escaping
+-   [ ] No direct PHP code execution in templates
+-   [ ] Variables properly validated before use
+-   [ ] No sensitive information exposed in templates
+
+#### Content Security Standards
+
+**Variable Escaping**:
+
+```html
+<!-- ❌ BEFORE -->
+<p>{{var user_input_data}}</p>
+
+<!-- ✅ AFTER -->
+<p>{{var user_input_data|escape:'html'}}</p>
+```
+
+**Conditional Logic**:
+
+```html
+{{if customer_name}}
+<p>Hello {{var customer_name|escape:'html'}}</p>
+{{/if}}
+```
+
+### Performance and Compatibility
+
+#### Email Client Support
+
+**Tested Clients**:
+
+-   Gmail (web and mobile)
+-   Outlook (desktop and web)
+-   Apple Mail
+-   Mobile email clients
+
+**Responsive Design**:
+
+-   Test on real devices
+-   Use Litmus for cross-client testing
+-   Support modern and legacy email clients
+
+#### Optimization Standards
+
+**CSS Organization**:
+
+-   Use LESS files for maintainability
+-   Compile to CSS for deployment
+-   Minimize CSS file sizes
+-   Test inline CSS conversion
+
+**Template Performance**:
+
+-   Minimize template complexity
+-   Use efficient conditional logic
+-   Avoid nested loops in templates
+-   Cache compiled templates
+
+### Development Workflow
+
+#### Template Creation Process
+
+1. **Identify Default Template**: Locate original template in module
+2. **Create Custom Version**: Use theme-based or admin-based method
+3. **Test Rendering**: Verify in development environment
+4. **Client Testing**: Test across different email clients
+5. **Deploy**: Follow standard deployment process
+
+#### Required Commands After Changes
+
+```bash
+# For email template changes
+../bin/magento cache:flush
+../bin/magento setup:static-content:deploy -f
+
+# For email configuration changes
+../bin/magento setup:upgrade
+../bin/magento cache:flush
+```
+
+### Testing and Quality Assurance
+
+#### Template Testing Checklist
+
+-   [ ] Renders correctly in development environment
+-   [ ] All variables populate correctly
+-   [ ] Responsive design works on mobile
+-   [ ] CSS inlining functions properly
+-   [ ] Header/footer integration works
+-   [ ] Localization functions correctly
+-   [ ] Logo displays at correct size
+-   [ ] Contact information displays properly
+
+#### Email Client Testing
+
+**Required Testing**:
+
+-   Desktop email clients (Outlook, Apple Mail)
+-   Web-based clients (Gmail, Yahoo)
+-   Mobile email apps
+-   Different screen resolutions
+
+**Testing Tools**:
+
+-   Litmus (recommended)
+-   Email on Acid
+-   Real device testing
+
+### Migration and Maintenance
+
+#### Template Migration (2.3.4+)
+
+**Strict Mode Requirements**:
+
+-   Custom variables must use strict mode syntax
+-   Follow [Migrating custom email templates](https://developer.adobe.com/commerce/frontend-core/guide/templates/email/) guide
+-   Test thoroughly after migration
+
+#### Version Control
+
+**Best Practices**:
+
+-   Keep email templates in version control
+-   Document customizations
+-   Maintain backup of admin-configured templates
+-   Test templates after Magento upgrades
+
+## 🚀 Quick Setup
+
+### 1. Install Coding Standards Tools
+
+```bash
+# Install PHP CodeSniffer with Magento standards
+cd ../
+composer require --dev magento/magento-coding-standard
+./vendor/bin/phpcs --config-set installed_paths ../../magento/magento-coding-standard/
+
+# Make tools executable
+chmod +x bin/phpcs bin/phpcbf
+```
+
+### 2. Configure Your IDE
+
+```bash
+# For PhpStorm: Install Magento Coding Standard plugin
+# For VS Code: Configure PHP CodeSniffer extension with Magento2 standard
+# For Cursor: These rules provide automatic guidance
+```
+
+### 3. Set Up Pre-commit Hooks
+
+```bash
+# Create git hooks directory
+mkdir -p .git/hooks
+
+# The pre-commit hook will be created below
+```
+
+## 🔧 Development Workflow
+
+### Before Making Changes
+
+```bash
+# Start development environment
+../bin/start
+
+# Check current code quality
+../bin/phpcs --standard=Magento2 app/code/YourVendor/YourModule/
+```
+
+### After Code Changes
+
+```bash
+# Auto-fix what can be fixed
+../bin/phpcbf --standard=Magento2 app/code/YourVendor/YourModule/
+
+# Check remaining issues
+../bin/phpcs --standard=Magento2 app/code/YourVendor/YourModule/
+
+# Required Magento commands
+../bin/magento setup:di:compile
+../bin/magento cache:flush
+```
+
+### For Static Content Changes
+
+```bash
+# Deploy static content
+../bin/magento setup:static-content:deploy -f
+
+# Clear cache
+../bin/magento cache:flush
+```
+
+## 📋 PR Review Checklist
+
+### Security Requirements (Severity 10 - Must Fix)
+
+-   [ ] All template output is properly escaped
+-   [ ] No direct usage of superglobals ($\_GET, $\_POST, etc.)
+-   [ ] No usage of insecure functions (eval, exec, etc.)
+-   [ ] Proper exception handling implemented
+-   [ ] No raw SQL queries without escaping
+
+### Architecture Requirements (Severity 8-10)
+
+-   [ ] Dependency injection used instead of Object Manager
+-   [ ] Service contracts implemented for APIs
+-   [ ] Literal namespace resolution used (::class)
+-   [ ] Proper modular architecture followed
+-   [ ] Event-observer patterns implemented correctly
+
+### Code Quality (Severity 6-7)
+
+-   [ ] PSR-1/PSR-2 compliance maintained
+-   [ ] Line length under 120 characters
+-   [ ] Proper naming conventions followed
+-   [ ] All public methods documented with DocBlocks
+-   [ ] No code duplication
+
+### Testing Requirements
+
+-   [ ] Unit tests for business logic
+-   [ ] Integration tests for module interactions
+-   [ ] Functional tests for user workflows
+-   [ ] Test coverage above 80%
+
+## 🎯 Severity Levels
+
+| Level | Type             | Description                  | Action Required |
+| ----- | ---------------- | ---------------------------- | --------------- |
+| 10    | Critical Error   | Security, syntax, deprecated | Must Fix        |
+| 9     | High Warning     | Security risks, bugs         | Should Fix      |
+| 8     | Design Violation | Magento-specific issues      | Should Fix      |
+| 7     | General Warning  | Code quality                 | Nice to Fix     |
+| 6     | Style Warning    | Formatting                   | Nice to Fix     |
+| 5     | Documentation    | DocBlocks                    | Nice to Fix     |
+
+## 🔨 Common Fixes
+
+### Auto-fixable Issues
+
+```bash
+# Fix most style and formatting issues
+../bin/phpcbf --standard=Magento2 [file-or-directory]
+```
+
+### Manual Fixes Required
+
+#### Unescaped Output
+
+```php
+// ❌ BEFORE
+<h1><?= $block->getTitle() ?></h1>
+
+// ✅ AFTER
+<h1><?= $block->escapeHtml($block->getTitle()) ?></h1>
+```
+
+#### Object Manager Usage
+
+```php
+// ❌ BEFORE
+$objectManager = \Magento\Framework\App\ObjectManager::getInstance();
+$service = $objectManager->get(ServiceInterface::class);
+
+// ✅ AFTER (in constructor)
+public function __construct(
+    private readonly ServiceInterface $service
+) {
+}
+```
+
+#### String Literals for Classes
+
+```php
+// ❌ BEFORE
+$this->get('Magento\Customer\Model\Session');
+
+// ✅ AFTER
+$this->get(\Magento\Customer\Model\Session::class);
+```
+
+## 📊 Reporting
+
+### Generate Reports
+
+```bash
+# JSON report for CI/CD
+../bin/phpcs --standard=Magento2 --report=json app/code/ > coding-standards-report.json
+
+# Summary report
+../bin/phpcs --standard=Magento2 --report=summary app/code/
+
+# Detailed report
+../bin/phpcs --standard=Magento2 --report=full app/code/
+```
+
+### Continuous Integration
+
+```bash
+# Exit with error code if violations found
+../bin/phpcs --standard=Magento2 --error-severity=1 --warning-severity=8 app/code/
+```
+
+This organized structure ensures consistent, secure, and maintainable Magento 2 development following Adobe Commerce best practices.
+
+```
+
+This organized structure ensures consistent, secure, and maintainable Magento 2 development following Adobe Commerce best practices.
+```
+
+# Magento Coding Standards Suite
+
+Comprehensive coding standards for Magento 2 development based on [Adobe Commerce Standards](https://developer.adobe.com/commerce/php/coding-standards/) and the [Magento Coding Standard Ruleset](vendor/magento/magento-coding-standard/Magento2/ruleset.xml).
+
+## 📁 Standards Organization
+
+### Core Framework Standards
+
+-   **[Foundation](mdc:.cursor/rules/magento-standards/magento-coding-standard.mdc)** - Core principles, severity levels, and security requirements
+-   **[Overview](mdc:.cursor/rules/magento-standards/magento-overview.mdc)** - Complete development workflow and architectural patterns
+
+### Development Environment Standards
+
+-   **[Docker Development Tools](mdc:.cursor/rules/magento-standards/magento-docker-bin-tools.mdc)** - Docker-based development environment CLI tools and workflows
+
+### Language-Specific Standards
+
+-   **[PHP Standards](mdc:.cursor/rules/magento-standards/magento-php-standards.mdc)** - PHP coding standards (\*.php files)
+-   **[Adobe PHP Security](mdc:.cursor/rules/magento-standards/adobe-php-security.mdc)** - Enterprise security standards (\*.php files)
+-   **[DocBlock Standards](mdc:.cursor/rules/magento-standards/magento-docblock-standards.mdc)** - Documentation requirements
+-   **[Template Standards](mdc:.cursor/rules/magento-standards/magento-template-standards.mdc)** - PHTML security (\*.phtml files)
+-   **[Email Template Standards](mdc:.cursor/rules/magento-standards/magento-email-template-standards.mdc)** - Email template development and customization
+-   **[XML Standards](mdc:.cursor/rules/magento-standards/magento-xml-standards.mdc)** - Configuration files (\*.xml files)
+-   **[JavaScript Standards](mdc:.cursor/rules/magento-standards/magento-javascript-standards.mdc)** - JS/RequireJS patterns (\*.js files)
+-   **[jQuery Widget Standards](mdc:.cursor/rules/magento-standards/magento-jquery-widget-standards.mdc)** - Widget development
+
+## 📧 Email Template Standards
+
+### File Structure and Location
+
+Email templates are stored in the `<module_dir>/view/<area>/email` directory of their respective modules. For example:
+
+-   **Sales module**: `<Magento_Sales_module_dir>/view/frontend/email/order_new.html`
+-   **Customer module**: `<Magento_Customer_module_dir>/view/frontend/email/account_new.html`
+
+### Customization Methods
+
+#### 1. Theme-based Customizations (Recommended)
+
+**Pattern**: `<theme_dir>/<ModuleVendorName>_<ModuleName>/email`
+
+**Example**: To override the New Order email template:
+
+```
+app/design/frontend/Vendor/Theme/Magento_Sales/email/order_new.html
+```
+
+**Benefits**:
+
+-   Version controlled
+-   Easier to maintain
+-   Follows Magento best practices
+-   Template fallback support
+
+#### 2. Admin-based Customizations
+
+**Location**: Admin > **MARKETING** > Communications > **Email Templates**
+
+**Process**:
+
+1. Create new template or edit existing
+2. Load default template as starting point
+3. Customize content and styles
+4. Configure template usage in **STORES** > Settings > **Configuration** > SALES > **Sales Emails**
+
+### Template Structure Requirements
+
+#### Header and Footer Integration
+
+Every frontend email template must include:
+
+```html
+{{template config_path="design/email/header_template"}}
+<!-- Your email content here -->
+{{template config_path="design/email/footer_template"}}
+```
+
+**Default locations**:
+
+-   Header: `<Magento_Email_module_dir>/view/frontend/email/header.html`
+-   Footer: `<Magento_Email_module_dir>/view/frontend/email/footer.html`
+
+#### CSS and Styling
+
+**Inline CSS (Required for email clients)**:
+
+```html
+{{inlinecss file="css/email-inline.css"}}
+```
+
+**Non-inline CSS (Optional)**:
+
+```html
+{{css file="css/email.css"}}
+```
+
+**Important**: Most email clients (Gmail, Outlook) only support inline styles. Use the `inlinecss` directive for critical styling.
+
+### Content Customization Standards
+
+#### 1. System Variables Usage
+
+**Store Information Variables**:
+
+```html
+{{var store.getFrontendName()}}
+<!-- Store name -->
+{{var store_email}}
+<!-- Store email -->
+{{var store_phone}}
+<!-- Store phone -->
+{{var store_hours}}
+<!-- Store hours -->
+{{config path="general/store_information/hours"}}
+<!-- Direct config access -->
+```
+
+**Template-specific Variables**:
+
+-   Check `<!--@vars @-->` comment at top of default templates
+-   Variables available depend on template type and installed extensions
+
+#### 2. Localization Standards
+
+**Translation Directive**:
+
+```html
+{{trans "Thank you for your order from %store_name."
+store_name=$store.getFrontendName()}} {{trans "Dear %first_name %last_name,"
+first_name=$first_name last_name=$last_name}}
+```
+
+**Requirements**:
+
+-   All user-facing strings must use `{{trans}}` directive
+-   Support multiple named parameters
+-   No spaces in variable assignment
+-   Exception: values in brackets can contain spaces
+
+#### 3. Custom Variables
+
+**Admin Configuration**: **SYSTEM** > Other Settings > **Custom Variables**
+
+**Usage in Templates**:
+
+```html
+{{var custom_variable_name}}
+```
+
+### Logo and Branding Standards
+
+#### Logo Requirements
+
+**File Format**: JPG, GIF, or PNG (no SVG support)
+**File Size**: Maximum 2MB (configurable)
+**Resolution**: 3x display size for high-DPI support
+
+-   Display area: 200px × 100px
+-   Logo file: 600px × 300px
+
+#### Theme-based Logo Customization
+
+**File Location**: `<theme_dir>/Magento_Email/web/logo_email.png`
+
+**Header Template Override**: Copy `<Magento_Email_module_dir>/view/frontend/email/header.html` to `<theme_dir>/Magento_Email/email/header.html`
+
+**Size Configuration**:
+
+```html
+{{if logo_width}} width="{{var logo_width}}" {{else}} width="200" {{/if}} {{if
+logo_height}} height="{{var logo_height}}" {{else}} height="100" {{/if}}
+```
+
+#### Admin-based Logo Configuration
+
+**Location**: **CONTENT** > Design > **Configuration** > **Transactional Emails**
+
+**Settings**:
+
+-   Logo Image upload
+-   Alternative text
+-   Logo Width and Height
+
+### Security and Best Practices
+
+#### Critical Security Requirements (Severity 10)
+
+-   [ ] All template output uses proper escaping
+-   [ ] No direct PHP code execution in templates
+-   [ ] Variables properly validated before use
+-   [ ] No sensitive information exposed in templates
+
+#### Content Security Standards
+
+**Variable Escaping**:
+
+```html
+<!-- ❌ BEFORE -->
+<p>{{var user_input_data}}</p>
+
+<!-- ✅ AFTER -->
+<p>{{var user_input_data|escape:'html'}}</p>
+```
+
+**Conditional Logic**:
+
+```html
+{{if customer_name}}
+<p>Hello {{var customer_name|escape:'html'}}</p>
+{{/if}}
+```
+
+### Performance and Compatibility
+
+#### Email Client Support
+
+**Tested Clients**:
+
+-   Gmail (web and mobile)
+-   Outlook (desktop and web)
+-   Apple Mail
+-   Mobile email clients
+
+**Responsive Design**:
+
+-   Test on real devices
+-   Use Litmus for cross-client testing
+-   Support modern and legacy email clients
+
+#### Optimization Standards
+
+**CSS Organization**:
+
+-   Use LESS files for maintainability
+-   Compile to CSS for deployment
+-   Minimize CSS file sizes
+-   Test inline CSS conversion
+
+**Template Performance**:
+
+-   Minimize template complexity
+-   Use efficient conditional logic
+-   Avoid nested loops in templates
+-   Cache compiled templates
+
+### Development Workflow
+
+#### Template Creation Process
+
+1. **Identify Default Template**: Locate original template in module
+2. **Create Custom Version**: Use theme-based or admin-based method
+3. **Test Rendering**: Verify in development environment
+4. **Client Testing**: Test across different email clients
+5. **Deploy**: Follow standard deployment process
+
+#### Required Commands After Changes
+
+```bash
+# For email template changes
+../bin/magento cache:flush
+../bin/magento setup:static-content:deploy -f
+
+# For email configuration changes
+../bin/magento setup:upgrade
+../bin/magento cache:flush
+```
+
+### Testing and Quality Assurance
+
+#### Template Testing Checklist
+
+-   [ ] Renders correctly in development environment
+-   [ ] All variables populate correctly
+-   [ ] Responsive design works on mobile
+-   [ ] CSS inlining functions properly
+-   [ ] Header/footer integration works
+-   [ ] Localization functions correctly
+-   [ ] Logo displays at correct size
+-   [ ] Contact information displays properly
+
+#### Email Client Testing
+
+**Required Testing**:
+
+-   Desktop email clients (Outlook, Apple Mail)
+-   Web-based clients (Gmail, Yahoo)
+-   Mobile email apps
+-   Different screen resolutions
+
+**Testing Tools**:
+
+-   Litmus (recommended)
+-   Email on Acid
+-   Real device testing
+
+### Migration and Maintenance
+
+#### Template Migration (2.3.4+)
+
+**Strict Mode Requirements**:
+
+-   Custom variables must use strict mode syntax
+-   Follow [Migrating custom email templates](https://developer.adobe.com/commerce/frontend-core/guide/templates/email/) guide
+-   Test thoroughly after migration
+
+#### Version Control
+
+**Best Practices**:
+
+-   Keep email templates in version control
+-   Document customizations
+-   Maintain backup of admin-configured templates
+-   Test templates after Magento upgrades
+
+## 🚀 Quick Setup
+
+### 1. Install Coding Standards Tools
+
+```bash
+# Install PHP CodeSniffer with Magento standards
+cd ../
+composer require --dev magento/magento-coding-standard
+./vendor/bin/phpcs --config-set installed_paths ../../magento/magento-coding-standard/
+
+# Make tools executable
+chmod +x bin/phpcs bin/phpcbf
+```
+
+### 2. Configure Your IDE
+
+```bash
+# For PhpStorm: Install Magento Coding Standard plugin
+# For VS Code: Configure PHP CodeSniffer extension with Magento2 standard
+# For Cursor: These rules provide automatic guidance
+```
+
+### 3. Set Up Pre-commit Hooks
+
+```bash
+# Create git hooks directory
+mkdir -p .git/hooks
+
+# The pre-commit hook will be created below
+```
+
+## 🔧 Development Workflow
+
+### Before Making Changes
+
+```bash
+# Start development environment
+../bin/start
+
+# Check current code quality
+../bin/phpcs --standard=Magento2 app/code/YourVendor/YourModule/
+```
+
+### After Code Changes
+
+```bash
+# Auto-fix what can be fixed
+../bin/phpcbf --standard=Magento2 app/code/YourVendor/YourModule/
+
+# Check remaining issues
+../bin/phpcs --standard=Magento2 app/code/YourVendor/YourModule/
+
+# Required Magento commands
+../bin/magento setup:di:compile
+../bin/magento cache:flush
+```
+
+### For Static Content Changes
+
+```bash
+# Deploy static content
+../bin/magento setup:static-content:deploy -f
+
+# Clear cache
+../bin/magento cache:flush
+```
+
+## 📋 PR Review Checklist
+
+### Security Requirements (Severity 10 - Must Fix)
+
+-   [ ] All template output is properly escaped
+-   [ ] No direct usage of superglobals ($\_GET, $\_POST, etc.)
+-   [ ] No usage of insecure functions (eval, exec, etc.)
+-   [ ] Proper exception handling implemented
+-   [ ] No raw SQL queries without escaping
+
+### Architecture Requirements (Severity 8-10)
+
+-   [ ] Dependency injection used instead of Object Manager
+-   [ ] Service contracts implemented for APIs
+-   [ ] Literal namespace resolution used (::class)
+-   [ ] Proper modular architecture followed
+-   [ ] Event-observer patterns implemented correctly
+
+### Code Quality (Severity 6-7)
+
+-   [ ] PSR-1/PSR-2 compliance maintained
+-   [ ] Line length under 120 characters
+-   [ ] Proper naming conventions followed
+-   [ ] All public methods documented with DocBlocks
+-   [ ] No code duplication
+
+### Testing Requirements
+
+-   [ ] Unit tests for business logic
+-   [ ] Integration tests for module interactions
+-   [ ] Functional tests for user workflows
+-   [ ] Test coverage above 80%
+
+## 🎯 Severity Levels
+
+| Level | Type             | Description                  | Action Required |
+| ----- | ---------------- | ---------------------------- | --------------- |
+| 10    | Critical Error   | Security, syntax, deprecated | Must Fix        |
+| 9     | High Warning     | Security risks, bugs         | Should Fix      |
+| 8     | Design Violation | Magento-specific issues      | Should Fix      |
+| 7     | General Warning  | Code quality                 | Nice to Fix     |
+| 6     | Style Warning    | Formatting                   | Nice to Fix     |
+| 5     | Documentation    | DocBlocks                    | Nice to Fix     |
+
+## 🔨 Common Fixes
+
+### Auto-fixable Issues
+
+```bash
+# Fix most style and formatting issues
+../bin/phpcbf --standard=Magento2 [file-or-directory]
+```
+
+### Manual Fixes Required
+
+#### Unescaped Output
+
+```php
+// ❌ BEFORE
+<h1><?= $block->getTitle() ?></h1>
+
+// ✅ AFTER
+<h1><?= $block->escapeHtml($block->getTitle()) ?></h1>
+```
+
+#### Object Manager Usage
+
+```php
+// ❌ BEFORE
+$objectManager = \Magento\Framework\App\ObjectManager::getInstance();
+$service = $objectManager->get(ServiceInterface::class);
+
+// ✅ AFTER (in constructor)
+public function __construct(
+    private readonly ServiceInterface $service
+) {
+}
+```
+
+#### String Literals for Classes
+
+```php
+// ❌ BEFORE
+$this->get('Magento\Customer\Model\Session');
+
+// ✅ AFTER
+$this->get(\Magento\Customer\Model\Session::class);
+```
+
+## 📊 Reporting
+
+### Generate Reports
+
+```bash
+# JSON report for CI/CD
+../bin/phpcs --standard=Magento2 --report=json app/code/ > coding-standards-report.json
+
+# Summary report
+../bin/phpcs --standard=Magento2 --report=summary app/code/
+
+# Detailed report
+../bin/phpcs --standard=Magento2 --report=full app/code/
+```
+
+### Continuous Integration
+
+```bash
+# Exit with error code if violations found
+../bin/phpcs --standard=Magento2 --error-severity=1 --warning-severity=8 app/code/
+```
+
+This organized structure ensures consistent, secure, and maintainable Magento 2 development following Adobe Commerce best practices.
+
+```
+
+This organized structure ensures consistent, secure, and maintainable Magento 2 development following Adobe Commerce best practices.
+```

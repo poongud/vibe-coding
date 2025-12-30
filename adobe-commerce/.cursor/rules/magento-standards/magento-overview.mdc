@@ -1,0 +1,275 @@
+---
+description: "Complete overview of Magento coding standards and development workflow"
+priority: "reference"
+tokens: 2000
+activateOnQuery: ["overview", "standards", "magento rules", "coding guidelines"]
+activateOnKeywords: ["magento", "standards", "overview", "guidelines"]
+tags: ["overview", "reference", "meta", "documentation"]
+---
+
+# Magento Coding Standards - Complete Overview
+
+This comprehensive guide covers all Magento coding standards based on the [Magento Coding Standard Ruleset](vendor/magento/magento-coding-standard/Magento2/ruleset.xml) and [Adobe Commerce Documentation](https://developer.adobe.com/commerce/php/coding-standards/).
+
+## Rules Organization
+
+### Core Standards
+
+-   **[magento-coding-standard.mdc](mdc:.cursor/rules/magento-coding-standard.mdc)** - Foundation principles and critical security rules
+-   **[magento-php-standards.mdc](mdc:.cursor/rules/magento-php-standards.mdc)** - PHP-specific coding standards (\*.php)
+-   **[adobe-php-security.mdc](mdc:.cursor/rules/adobe-php-security.mdc)** - Adobe enterprise PHP security standards (\*.php)
+-   **[magento-docblock-standards.mdc](mdc:.cursor/rules/magento-docblock-standards.mdc)** - Documentation and DocBlock requirements
+
+### File-Type Specific Standards
+
+-   **[magento-template-standards.mdc](mdc:.cursor/rules/magento-template-standards.mdc)** - Template security and coding (\*.phtml)
+-   **[magento-xml-standards.mdc](mdc:.cursor/rules/magento-xml-standards.mdc)** - Configuration file standards (\*.xml)
+-   **[magento-javascript-standards.mdc](mdc:.cursor/rules/magento-javascript-standards.mdc)** - JavaScript and RequireJS patterns (\*.js)
+-   **[magento-jquery-widget-standards.mdc](mdc:.cursor/rules/magento-jquery-widget-standards.mdc)** - jQuery widget development patterns
+
+## Severity Classification System
+
+Based on the [Magento2 ruleset.xml](vendor/magento/magento-coding-standard/Magento2/ruleset.xml):
+
+### Severity 10 - Critical Errors (Must Fix)
+
+-   **Security vulnerabilities**: Unescaped output, SQL injection risks
+-   **Syntax errors**: Invalid PHP syntax, malformed XML
+-   **Deprecated functions**: Legacy PHP functions, obsolete Magento patterns
+-   **Architecture violations**: Direct Object Manager usage, bypassing DI
+
+### Severity 9 - High Warnings (Should Fix)
+
+-   **Potential security issues**: Superglobal usage, unsafe functions
+-   **Bug-prone patterns**: Raw SQL queries, improper exception handling
+-   **Performance issues**: Inefficient code patterns
+
+### Severity 8 - Magento Design Violations (Should Fix)
+
+-   **Framework violations**: Incorrect service contract usage
+-   **Module design issues**: Improper dependency injection
+-   **Legacy pattern usage**: Outdated Magento 1.x approaches
+
+### Severity 7-6 - Code Quality (Nice to Fix)
+
+-   **Style issues**: Line length, indentation, formatting
+-   **Naming conventions**: Method names, variable names
+-   **Documentation**: Missing or poor DocBlocks
+
+## Development Workflow Integration
+
+### Pre-Commit Checks
+
+```bash
+# Run from project root
+../bin/phpcs --standard=Magento2 app/code/Vendor/Module/
+../bin/phpcbf --standard=Magento2 app/code/Vendor/Module/
+```
+
+### IDE Integration
+
+-   **PhpStorm**: Install Magento Coding Standard plugin
+-   **VS Code**: Configure PHP CodeSniffer extension
+-   **Cursor**: These rules provide real-time guidance
+
+### Required Commands After Changes
+
+```bash
+# PHP code changes
+../bin/magento setup:di:compile
+../bin/magento cache:flush
+
+# Configuration changes
+../bin/magento setup:upgrade
+../bin/magento cache:flush
+
+# Static assets
+../bin/magento setup:static-content:deploy -f
+../bin/magento cache:flush
+```
+
+## File Extension Coverage
+
+### Supported File Types
+
+-   **`.php`** - PHP source files (classes, interfaces, traits)
+-   **`.phtml`** - Template files with strict XSS protection
+-   **`.xml`** - Configuration files (di.xml, routes.xml, etc.)
+-   **`.js`** - JavaScript files with RequireJS patterns
+-   **`.less`** - CSS preprocessor files
+-   **`.graphqls`** - GraphQL schema definitions
+
+### Excluded Patterns
+
+-   `*/_files/*` - Test fixture files
+-   `*/Fixtures/*` - PHPUnit fixtures
+-   `*/Test/*` - Test directories
+-   `*Test.php` - Unit test classes
+-   `*/tests/*` - Testing directories
+-   `*/lib/*` - Third-party libraries
+-   `*.min.js` - Minified JavaScript
+
+## Key Architectural Principles
+
+### Dependency Injection First
+
+```php
+// ✅ CORRECT: Constructor injection
+public function __construct(
+    private readonly LoggerInterface $logger,
+    private readonly ProductRepositoryInterface $productRepository
+) {}
+
+// ❌ INCORRECT: Object Manager usage
+$objectManager = \Magento\Framework\App\ObjectManager::getInstance();
+```
+
+### Service Contracts
+
+```php
+// ✅ CORRECT: Interface-based design
+interface CustomServiceInterface
+{
+    public function processData(array $data): ResultInterface;
+}
+
+// ❌ INCORRECT: Concrete class dependency
+class SomeClass
+{
+    public function __construct(ConcreteService $service) {}
+}
+```
+
+### Security by Default
+
+```php
+// ✅ CORRECT: Always escape output
+<h1><?= $block->escapeHtml($block->getTitle()) ?></h1>
+
+// ❌ INCORRECT: Unescaped output
+<h1><?= $block->getTitle() ?></h1>
+```
+
+## Module Development Structure
+
+### Required Files
+
+```
+app/code/Vendor/Module/
+├── etc/
+│   ├── module.xml          # Module declaration
+│   ├── di.xml              # Dependency injection
+│   └── routes.xml          # URL routing
+├── Model/                  # Business logic
+├── Block/                  # View layer logic
+├── Controller/             # Request handling
+├── Api/                    # Service contracts
+└── view/
+    ├── frontend/
+    │   ├── templates/      # PHTML templates
+    │   ├── web/css/        # Stylesheets
+    │   ├── web/js/         # JavaScript
+    │   └── layout/         # Layout XML
+    └── adminhtml/          # Admin interface
+```
+
+### Naming Conventions
+
+-   **Modules**: `Vendor_ModuleName`
+-   **Classes**: `PascalCase`
+-   **Methods**: `camelCase`
+-   **Constants**: `UPPER_CASE_WITH_UNDERSCORES`
+-   **Files**: Match class names exactly
+
+## Performance Guidelines
+
+### Line Length and Formatting
+
+-   **Maximum line length**: 120 characters
+-   **Indentation**: 4 spaces (no tabs)
+-   **Line endings**: Unix LF format
+-   **Encoding**: UTF-8 without BOM
+
+### Optimization Practices
+
+-   Use literal namespace resolution (`::class`)
+-   Minimize static method usage
+-   Implement proper caching strategies
+-   Follow lazy loading patterns
+-   Optimize database queries
+
+## Quality Assurance
+
+### Required Documentation
+
+-   All public methods must have DocBlocks
+-   Include `@param`, `@return`, and `@throws` tags
+-   Use `@api` for public interfaces
+-   Mark deprecated code with `@deprecated`
+
+### Testing Requirements
+
+-   Unit tests for business logic
+-   Integration tests for module interactions
+-   Functional tests for user workflows
+-   Follow Magento testing framework patterns
+
+## Common Violations and Fixes
+
+### Critical Security Issues
+
+```php
+// ❌ INCORRECT: SQL injection risk
+$query = "SELECT * FROM table WHERE id = " . $id;
+
+// ✅ CORRECT: Prepared statements
+$query = $connection->select()
+    ->from('table')
+    ->where('id = ?', $id);
+```
+
+### Template Security
+
+```php
+// ❌ INCORRECT: XSS vulnerability
+<script>var data = <?= json_encode($data) ?>;</script>
+
+// ✅ CORRECT: Proper escaping
+<script>var data = <?= $block->escapeJs(json_encode($data)) ?>;</script>
+```
+
+### Dependency Management
+
+```php
+// ❌ INCORRECT: Hard dependency
+class MyClass {
+    public function process() {
+        $service = new \Vendor\Module\Service();
+    }
+}
+
+// ✅ CORRECT: Injected dependency
+class MyClass {
+    public function __construct(
+        private readonly ServiceInterface $service
+    ) {}
+}
+```
+
+## Continuous Improvement
+
+### Regular Audits
+
+-   Run PHP CodeSniffer weekly
+-   Review and fix severity 8+ issues
+-   Update documentation regularly
+-   Maintain test coverage above 80%
+
+### Team Standards
+
+-   Enforce pre-commit hooks
+-   Conduct code reviews using these standards
+-   Maintain shared coding style configurations
+-   Regular training on Magento best practices
+
+This comprehensive standard ensures secure, maintainable, and performant Magento 2 applications following Adobe Commerce best practices.

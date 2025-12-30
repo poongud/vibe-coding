@@ -1,0 +1,176 @@
+---
+globs: "*.php"
+description: "Magento PHP coding standards and best practices"
+priority: "high"
+tokens: 1200
+activateOnKeywords: ["class", "function", "namespace", "use"]
+excludePatterns: ["*/Test/*", "*/tests/*", "*Test.php"]
+includePatterns:
+    [
+        "app/code/**/*.php",
+        "*/Block/*.php",
+        "*/Model/*.php",
+        "*/Controller/*.php",
+    ]
+tags: ["php", "security", "architecture", "dependency-injection"]
+---
+
+# Magento PHP Coding Standards
+
+Based on [Adobe Commerce PHP Standards](https://developer.adobe.com/commerce/php/coding-standards/php/) and the Magento2 ruleset.
+
+## Critical PHP Rules (Severity 10)
+
+### Class and File Structure
+
+-   One class per file
+-   Class names must follow `PascalCase`
+-   File names must match class names
+-   Use proper namespace declarations
+-   No PHP closing tags in pure PHP files
+
+### Security Requirements
+
+```php
+// ✅ CORRECT: Use literal namespace resolution
+$this->get(ClassName::class);
+$this->get(\Magento\Path\To\Class::class);
+
+// ❌ INCORRECT: String literals for class names
+$this->get('ClassName');
+$this->get('Magento\Path\To\Class');
+```
+
+### Forbidden Practices
+
+-   No `eval()` function usage
+-   No silenced errors with `@` operator
+-   No `goto` statements
+-   No direct Object Manager usage in constructors
+-   No raw SQL queries without proper escaping
+
+## Dependency Injection Requirements
+
+### Constructor Injection
+
+```php
+// ✅ CORRECT: Constructor dependency injection
+public function __construct(
+    private readonly LoggerInterface $logger,
+    private readonly ConfigInterface $config
+) {
+}
+
+// ❌ INCORRECT: Object Manager direct usage
+public function someMethod() {
+    $objectManager = \Magento\Framework\App\ObjectManager::getInstance();
+    $logger = $objectManager->get(LoggerInterface::class);
+}
+```
+
+### Service Contracts
+
+-   Use interfaces for service contracts
+-   Implement repository patterns for data access
+-   Use factories for object creation
+
+## Naming Conventions
+
+### Methods and Variables
+
+-   `camelCase` for methods and variables
+-   Descriptive names over abbreviations
+-   Private methods may use underscore prefix (legacy support)
+
+### Constants
+
+-   `UPPER_CASE_WITH_UNDERSCORES` for constants
+-   Class constants must have visibility declarations
+
+### Interfaces
+
+-   Interface names should end with `Interface`
+-   Use `@api` annotation for public APIs
+
+## Code Quality Rules (Severity 7-8)
+
+### Array Usage
+
+```php
+// ✅ CORRECT: Short array syntax
+$array = ['item1', 'item2', 'item3'];
+
+// ❌ INCORRECT: Long array syntax
+$array = array('item1', 'item2', 'item3');
+```
+
+### Performance Considerations
+
+-   Avoid `array_merge()` in loops - use `array_push()` instead
+-   Use string concatenation efficiently
+-   Avoid deep nesting levels (max 5 levels)
+
+### Exception Handling
+
+```php
+// ✅ CORRECT: Proper exception handling
+try {
+    $this->processResource();
+} catch (SpecificException $e) {
+    $this->logger->error('Processing failed: ' . $e->getMessage());
+    throw new ProcessingException('Resource processing failed', 0, $e);
+}
+
+// ❌ INCORRECT: Catching generic exceptions
+try {
+    $this->processResource();
+} catch (Exception $e) {
+    // Too broad exception catching
+}
+```
+
+## Function and Method Guidelines
+
+### Function Declarations
+
+-   Use type hints for parameters and return types
+-   Default parameter values should be valid
+-   Avoid too many parameters (use data objects)
+
+### Static Methods
+
+-   Minimize static method usage
+-   Prefer dependency injection over static calls
+-   No static methods in main application code (tests excluded)
+
+## PHP Compatibility
+
+-   Target PHP 8.1-8.2 compatibility
+-   Avoid deprecated PHP functions
+-   Use modern PHP features appropriately
+
+## File Headers
+
+All PHP files must include proper license headers:
+
+```php
+<?php
+/**
+ * Copyright [year] Adobe
+ * All rights reserved.
+ */
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Block;
+
+use Magento\Framework\View\Element\Template;
+
+/**
+ * Block description
+ */
+class BlockName extends Template
+{
+    // Implementation
+}
+```

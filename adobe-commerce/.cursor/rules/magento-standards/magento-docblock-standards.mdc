@@ -1,0 +1,286 @@
+---
+globs: "*.php"
+description: "Magento DocBlock and documentation standards"
+priority: "medium"
+tokens: 1000
+activateOnKeywords:
+    ["/**", "@param", "@return", "@throws", "@api", "@deprecated"]
+activateOnFileSize: 75
+includePatterns: ["app/code/**/*.php", "*/Api/*.php", "*/Api/**/*.php"]
+tags: ["documentation", "docblock", "api", "phpdoc"]
+---
+
+# Magento DocBlock Standards
+
+Based on [Adobe Commerce DocBlock Standards](https://developer.adobe.com/commerce/php/coding-standards/docblock/) following RFC 2119 keywords.
+
+## General Principles
+
+### 1. Be as Short as Possible
+
+-   Include only necessary information
+-   Avoid duplicating information available in code
+-   Make code self-explanatory through good naming
+
+### 2. Include All Necessary Details
+
+-   Document public interfaces thoroughly
+-   Provide context developers need to use your code
+-   Focus on the "what" and "why", not the "how"
+
+## File-Level DocBlocks
+
+### PHP Files
+
+```php
+<?php
+/**
+ * Copyright [first year created] Adobe
+ * All rights reserved.
+ */
+
+namespace Magento\Framework\Api;
+
+/**
+ * Provides metadata about an attribute.
+ *
+ * @api
+ */
+interface MetadataObjectInterface
+{
+    // Interface methods
+}
+```
+
+### XML Files
+
+```xml
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright [first year created] Adobe
+ * All rights reserved.
+ */
+-->
+```
+
+## Class and Interface Documentation
+
+### Class DocBlocks
+
+```php
+/**
+ * Autoloader with class map capability
+ *
+ * This class provides enhanced autoloading functionality
+ * with support for class mapping and caching.
+ *
+ * @api
+ * @since 2.4.0
+ */
+class Autoload implements AutoloaderInterface
+{
+}
+```
+
+### Interface Documentation
+
+```php
+/**
+ * Interface for processing payment transactions
+ *
+ * @api
+ */
+interface PaymentProcessorInterface
+{
+}
+```
+
+## Method Documentation
+
+### Complete Method Documentation
+
+```php
+/**
+ * Calculate product price with applicable discounts
+ *
+ * Processes base price through discount calculations including
+ * catalog rules, cart rules, and tier pricing.
+ *
+ * @param int $productId Product identifier
+ * @param int|null $customerId Customer identifier for personalized pricing
+ * @param string $currencyCode Currency code for price calculation
+ * @return float Calculated price in specified currency
+ * @throws \InvalidArgumentException When product ID is invalid
+ * @throws \Magento\Framework\Exception\NoSuchEntityException When product not found
+ * @since 2.4.0
+ * @api
+ */
+public function calculatePrice(
+    int $productId,
+    ?int $customerId = null,
+    string $currencyCode = 'USD'
+): float {
+    // Implementation
+}
+```
+
+### Method Documentation Requirements
+
+-   **Short description**: One-line summary of method purpose
+-   **Long description**: Detailed explanation if needed (separated by empty line)
+-   **@param**: Type, name, and description for each parameter
+-   **@return**: Return type and description
+-   **@throws**: All possible exceptions with descriptions
+
+## Property Documentation
+
+### Class Properties
+
+```php
+/**
+ * Customer session manager
+ *
+ * @var \Magento\Customer\Model\Session
+ */
+private $customerSession;
+
+/**
+ * Product collection factory
+ *
+ * @var \Magento\Catalog\Model\ResourceModel\Product\CollectionFactory
+ */
+private readonly CollectionFactory $productCollectionFactory;
+```
+
+## Special DocBlock Tags
+
+### @api Tag
+
+```php
+/**
+ * Public API method - guaranteed backward compatibility
+ *
+ * @api
+ */
+public function getCustomerById(int $customerId): CustomerInterface
+```
+
+### @deprecated Tag
+
+```php
+/**
+ * Get some object
+ *
+ * @deprecated Added to not break backward compatibility of the constructor signature
+ *             by injecting the new dependency directly.
+ *             The method can be removed in a future major release, when constructor signature can be changed
+ * @return SomeObjectInterface
+ */
+protected function getSomeObject(): SomeObjectInterface
+```
+
+### @see Tag
+
+```php
+/**
+ * Set price for specified scope
+ *
+ * @deprecated Non-scoped price is not supported anymore
+ * @see setScopedPrice()
+ * @return void
+ */
+public function setPrice($price): void
+```
+
+### @var Inline Tag
+
+```php
+/** @var libXMLError $error */
+foreach ($errors as $error) {
+    // Process individual XML error
+}
+
+/** @var \Magento\Catalog\Model\Product $product */
+$product = $this->productRepository->getById($productId);
+```
+
+### @method Tag for Magic Methods
+
+```php
+/**
+ * Image operations model
+ *
+ * @method string getFile()
+ * @method string getLabel()
+ * @method string getPosition()
+ * @method $this setFile(string $file)
+ * @method $this setLabel(string $label)
+ */
+class Image extends AbstractModel
+{
+}
+```
+
+### @link Tag
+
+```php
+/**
+ * Process payment transaction
+ *
+ * @link https://docs.magento.com/payment-processing Payment Processing Guide
+ * @param array $paymentData
+ * @return bool
+ */
+public function processPayment(array $paymentData): bool
+```
+
+## Formatting Conventions
+
+### Tag Alignment
+
+```php
+/**
+ * Method with aligned tags
+ *
+ * @param  string   $parentId   Parent entity identifier
+ * @param  string   $childId    Child entity identifier
+ * @param  int|null $position   Position in hierarchy
+ * @return int                  New position value
+ * @see    reorderChild()       For position explanation
+ */
+```
+
+### Consistent Formatting
+
+-   **Align everything** OR **align nothing** - be consistent within each DocBlock
+-   Use proper spacing between tag groups
+-   Separate description from tags with empty line
+
+## Constants Documentation
+
+```php
+/**
+ * Maximum allowed login attempts
+ *
+ * @var int
+ */
+public const MAX_LOGIN_ATTEMPTS = 5;
+
+/**
+ * Default customer group identifier
+ *
+ * @var int
+ */
+private const DEFAULT_CUSTOMER_GROUP_ID = 1;
+```
+
+## Error Prevention
+
+### Common Mistakes to Avoid
+
+-   ❌ Inconsistent tag alignment within same DocBlock
+-   ❌ Missing parameter descriptions
+-   ❌ Generic exception documentation without specifics
+-   ❌ Duplicating information obvious from method signature
+-   ❌ Missing @api tags for public interfaces

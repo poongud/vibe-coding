@@ -1,0 +1,680 @@
+---
+globs: ["*widget*.js", "*jquery*.js", "*.js"]
+description: "Magento jQuery widget coding standards and patterns"
+priority: "medium"
+tokens: 3800
+activateOnKeywords: ["$.widget", "widget", "jquery", "_create", "_bind"]
+activateOnFileSize: 100
+includePatterns: ["**/view/**/web/js/**", "**/web/js/**"]
+tags: ["jquery", "widget", "ui", "frontend"]
+---
+
+# Magento jQuery Widget Standards
+
+Based on [Adobe Commerce jQuery Widget Standards](https://developer.adobe.com/commerce/php/coding-standards/jquery-widgets/) and Magento frontend patterns.
+
+## Widget Declaration and Structure
+
+### Basic Widget Template
+
+```javascript
+/**
+ * Copyright [year] Adobe
+ * All rights reserved.
+ */
+
+define(["jquery", "jquery/ui"], function ($) {
+    "use strict";
+
+    /**
+     * Custom Widget
+     * @api
+     */
+    $.widget("vendor.customWidget", {
+        /**
+         * Widget default options
+         */
+        options: {
+            enabled: true,
+            timeout: 5000,
+            customClass: "custom-widget",
+            ajaxUrl: null,
+            selectors: {
+                button: '[data-role="submit"]',
+                form: "form",
+                container: ".widget-container",
+            },
+        },
+
+        /**
+         * Widget creation
+         * @private
+         */
+        _create: function () {
+            this._super();
+            this._bind();
+            this._initializeWidget();
+        },
+
+        /**
+         * Widget initialization
+         * @private
+         */
+        _initializeWidget: function () {
+            this.element.addClass(this.options.customClass);
+
+            if (this.options.enabled) {
+                this._enable();
+            } else {
+                this._disable();
+            }
+        },
+
+        /**
+         * Bind event handlers
+         * @private
+         */
+        _bind: function () {
+            var events = {};
+
+            events["click " + this.options.selectors.button] = "_onButtonClick";
+            events["submit " + this.options.selectors.form] = "_onFormSubmit";
+            events["mouseenter " + this.options.selectors.container] =
+                "_onMouseEnter";
+            events["mouseleave " + this.options.selectors.container] =
+                "_onMouseLeave";
+
+            this._on(events);
+
+            // Window events
+            this._on(this.window, {
+                resize: "_onWindowResize",
+            });
+        },
+
+        /**
+         * Handle button click
+         * @param {Event} event - Click event
+         * @private
+         */
+        _onButtonClick: function (event) {
+            event.preventDefault();
+
+            if (!this.options.enabled) {
+                return;
+            }
+
+            this._trigger("beforeAction", event, {
+                button: $(event.currentTarget),
+            });
+
+            this._performAction($(event.currentTarget));
+        },
+
+        /**
+         * Perform widget action
+         * @param {jQuery} $button - Button element
+         * @private
+         */
+        _performAction: function ($button) {
+            var self = this,
+                data = $button.data();
+
+            if (this.options.ajaxUrl) {
+                $.ajax({
+                    url: this.options.ajaxUrl,
+                    type: "POST",
+                    dataType: "json",
+                    data: data,
+                    beforeSend: function () {
+                        self._showLoader();
+                    },
+                })
+                    .done(function (response) {
+                        self._handleSuccess(response);
+                    })
+                    .fail(function (xhr, status, error) {
+                        self._handleError(error);
+                    })
+                    .always(function () {
+                        self._hideLoader();
+                    });
+            }
+        },
+
+        /**
+         * Handle successful response
+         * @param {Object} response - Server response
+         * @private
+         */
+        _handleSuccess: function (response) {
+            this._trigger("actionSuccess", null, {
+                response: response,
+            });
+        },
+
+        /**
+         * Handle error response
+         * @param {String} error - Error message
+         * @private
+         */
+        _handleError: function (error) {
+            this._trigger("actionError", null, {
+                error: error,
+            });
+        },
+
+        /**
+         * Show loading indicator
+         * @private
+         */
+        _showLoader: function () {
+            this.element.addClass("loading");
+        },
+
+        /**
+         * Hide loading indicator
+         * @private
+         */
+        _hideLoader: function () {
+            this.element.removeClass("loading");
+        },
+
+        /**
+         * Enable widget
+         * @private
+         */
+        _enable: function () {
+            this.element.removeClass("disabled");
+            this.options.enabled = true;
+        },
+
+        /**
+         * Disable widget
+         * @private
+         */
+        _disable: function () {
+            this.element.addClass("disabled");
+            this.options.enabled = false;
+        },
+
+        /**
+         * Public method to enable widget
+         */
+        enable: function () {
+            this._enable();
+            this._trigger("enabled");
+        },
+
+        /**
+         * Public method to disable widget
+         */
+        disable: function () {
+            this._disable();
+            this._trigger("disabled");
+        },
+
+        /**
+         * Widget destruction
+         * @private
+         */
+        _destroy: function () {
+            this.element.removeClass(
+                this.options.customClass + " loading disabled"
+            );
+            this._super();
+        },
+    });
+
+    return $.vendor.customWidget;
+});
+```
+
+## Widget Initialization Patterns
+
+### HTML Data Attribute Initialization
+
+```html
+<!-- Widget initialization via data attributes -->
+<div
+    data-mage-init='{"vendor/custom-widget": {"enabled": true, "timeout": 3000}}'
+>
+    <button data-role="submit">Submit</button>
+</div>
+```
+
+### JavaScript Initialization
+
+```javascript
+// Direct widget initialization
+$("#custom-element").customWidget({
+    enabled: true,
+    ajaxUrl: "/custom/ajax/endpoint",
+    selectors: {
+        button: ".custom-button",
+    },
+});
+
+// Initialization with event handling
+$("#custom-element")
+    .customWidget({
+        enabled: true,
+    })
+    .on("customwidgetactionSuccess", function (event, data) {
+        console.log("Action successful:", data.response);
+    })
+    .on("customwidgetactionError", function (event, data) {
+        console.error("Action failed:", data.error);
+    });
+```
+
+### RequireJS Text Template Integration
+
+```javascript
+define([
+    "jquery",
+    "jquery/ui",
+    "text!Vendor_Module/template/widget-template.html",
+], function ($, ui, template) {
+    "use strict";
+
+    $.widget("vendor.templateWidget", {
+        options: {
+            template: template,
+        },
+
+        /**
+         * Widget creation
+         * @private
+         */
+        _create: function () {
+            this._super();
+            this._renderTemplate();
+        },
+
+        /**
+         * Render widget template
+         * @private
+         */
+        _renderTemplate: function () {
+            var templateData = {
+                title: this.options.title || "Default Title",
+                content: this.options.content || "Default Content",
+            };
+
+            var compiledTemplate = this._template(
+                this.options.template,
+                templateData
+            );
+            this.element.html(compiledTemplate);
+        },
+
+        /**
+         * Simple template compilation
+         * @param {String} template - Template string
+         * @param {Object} data - Template data
+         * @returns {String} Compiled template
+         * @private
+         */
+        _template: function (template, data) {
+            return template.replace(/\{\{(\w+)\}\}/g, function (match, key) {
+                return data[key] || "";
+            });
+        },
+    });
+
+    return $.vendor.templateWidget;
+});
+```
+
+## Advanced Widget Patterns
+
+### Widget Inheritance
+
+```javascript
+define(["jquery", "Vendor_Module/js/base-widget"], function ($, baseWidget) {
+    "use strict";
+
+    $.widget("vendor.extendedWidget", $.vendor.baseWidget, {
+        /**
+         * Extended widget options
+         */
+        options: {
+            // Inherit parent options
+            newOption: "default value",
+        },
+
+        /**
+         * Override parent method
+         * @private
+         */
+        _create: function () {
+            // Call parent method
+            this._super();
+
+            // Add extended functionality
+            this._initExtendedFeatures();
+        },
+
+        /**
+         * Initialize extended features
+         * @private
+         */
+        _initExtendedFeatures: function () {
+            this.element.addClass("extended-widget");
+        },
+
+        /**
+         * Override parent method with extended functionality
+         * @param {jQuery} $button - Button element
+         * @private
+         */
+        _performAction: function ($button) {
+            // Pre-processing
+            this._beforeExtendedAction();
+
+            // Call parent method
+            this._super($button);
+
+            // Post-processing
+            this._afterExtendedAction();
+        },
+
+        /**
+         * Extended action preprocessing
+         * @private
+         */
+        _beforeExtendedAction: function () {
+            // Extended preprocessing logic
+        },
+
+        /**
+         * Extended action postprocessing
+         * @private
+         */
+        _afterExtendedAction: function () {
+            // Extended postprocessing logic
+        },
+    });
+
+    return $.vendor.extendedWidget;
+});
+```
+
+### Widget Mixins
+
+```javascript
+define(["jquery", "mage/utils/wrapper"], function ($, wrapper) {
+    "use strict";
+
+    return function (targetWidget) {
+        // Extend widget options
+        $.extend(targetWidget.prototype.options, {
+            mixinOption: "mixin value",
+        });
+
+        // Wrap existing method
+        targetWidget.prototype._performAction = wrapper.wrapSuper(
+            targetWidget.prototype._performAction,
+            function (originalMethod, $button) {
+                // Before original method
+                console.log("Mixin: Before action");
+
+                // Call original method
+                var result = originalMethod($button);
+
+                // After original method
+                console.log("Mixin: After action");
+
+                return result;
+            }
+        );
+
+        // Add new method
+        targetWidget.prototype.mixinMethod = function () {
+            console.log("New method from mixin");
+        };
+
+        return targetWidget;
+    };
+});
+```
+
+## Event Handling Best Practices
+
+### Custom Event Triggering
+
+```javascript
+/**
+ * Trigger custom events with proper data
+ * @private
+ */
+_triggerCustomEvents: function () {
+    // Trigger event before action
+    var beforeEvent = this._trigger('beforeCustomAction', null, {
+        element: this.element,
+        options: this.options
+    });
+
+    // Check if event was prevented
+    if (beforeEvent === false) {
+        return false;
+    }
+
+    // Perform action
+    this._performCustomAction();
+
+    // Trigger event after action
+    this._trigger('afterCustomAction', null, {
+        success: true,
+        result: 'Action completed'
+    });
+}
+```
+
+### Event Delegation
+
+```javascript
+/**
+ * Bind events using delegation
+ * @private
+ */
+_bind: function () {
+    var events = {};
+
+    // Event delegation for dynamic content
+    events['click ' + this.options.selectors.dynamicButton] = function (event) {
+        var $target = $(event.currentTarget),
+            itemData = $target.closest('[data-item-id]').data();
+
+        this._handleDynamicAction($target, itemData);
+    };
+
+    // Use _on for automatic cleanup
+    this._on(events);
+
+    // Global events
+    this._on(this.document, {
+        'custom:globalEvent': '_handleGlobalEvent'
+    });
+}
+```
+
+## Performance Optimization
+
+### Efficient DOM Caching
+
+```javascript
+/**
+ * Cache DOM elements for performance
+ * @private
+ */
+_cacheElements: function () {
+    this.cache = {
+        $container: this.element.find(this.options.selectors.container),
+        $buttons: this.element.find(this.options.selectors.button),
+        $form: this.element.find(this.options.selectors.form)
+    };
+},
+
+/**
+ * Update cached elements
+ * @private
+ */
+_updateCache: function () {
+    // Update specific cached elements when DOM changes
+    this.cache.$buttons = this.element.find(this.options.selectors.button);
+}
+```
+
+### Throttled Event Handlers
+
+```javascript
+define(["jquery", "jquery/ui", "mage/utils/throttle"], function (
+    $,
+    ui,
+    throttle
+) {
+    "use strict";
+
+    $.widget("vendor.throttledWidget", {
+        /**
+         * Bind throttled events
+         * @private
+         */
+        _bind: function () {
+            // Throttle resize handler
+            this._on(this.window, {
+                resize: throttle(this._onWindowResize.bind(this), 100),
+            });
+
+            // Throttle scroll handler
+            this._on(this.window, {
+                scroll: throttle(this._onWindowScroll.bind(this), 50),
+            });
+        },
+    });
+
+    return $.vendor.throttledWidget;
+});
+```
+
+## Widget API Design
+
+### Public Method Interface
+
+```javascript
+/**
+ * Public API methods
+ */
+
+/**
+ * Update widget data
+ * @param {Object} data - New data
+ * @returns {jQuery} Widget element for chaining
+ */
+updateData: function (data) {
+    this.options.data = $.extend({}, this.options.data, data);
+    this._refreshWidget();
+
+    return this.element;
+},
+
+/**
+ * Get widget state
+ * @returns {Object} Current widget state
+ */
+getState: function () {
+    return {
+        enabled: this.options.enabled,
+        data: this.options.data,
+        element: this.element
+    };
+},
+
+/**
+ * Reset widget to initial state
+ * @returns {jQuery} Widget element for chaining
+ */
+reset: function () {
+    this._resetToDefaults();
+    this._trigger('reset');
+
+    return this.element;
+}
+```
+
+### Option Updates
+
+```javascript
+/**
+ * Handle option updates
+ * @param {String} key - Option key
+ * @param {*} value - Option value
+ * @private
+ */
+_setOption: function (key, value) {
+    var previous = this.options[key];
+
+    this._super(key, value);
+
+    switch (key) {
+        case 'enabled':
+            if (value) {
+                this._enable();
+            } else {
+                this._disable();
+            }
+            break;
+
+        case 'customClass':
+            this.element.removeClass(previous).addClass(value);
+            break;
+
+        case 'ajaxUrl':
+            this._validateAjaxUrl(value);
+            break;
+    }
+}
+```
+
+## Error Handling and Validation
+
+### Input Validation
+
+```javascript
+/**
+ * Validate widget options
+ * @private
+ */
+_validateOptions: function () {
+    if (this.options.timeout && typeof this.options.timeout !== 'number') {
+        throw new Error('Timeout must be a number');
+    }
+
+    if (this.options.ajaxUrl && typeof this.options.ajaxUrl !== 'string') {
+        throw new Error('Ajax URL must be a string');
+    }
+
+    if (!this.element.length) {
+        throw new Error('Widget element not found');
+    }
+},
+
+/**
+ * Handle widget errors gracefully
+ * @param {Error} error - Error object
+ * @private
+ */
+_handleError: function (error) {
+    console.error('Widget error:', error.message);
+
+    this._trigger('error', null, {
+        error: error,
+        widget: this
+    });
+
+    // Graceful degradation
+    this._disable();
+}
+```
