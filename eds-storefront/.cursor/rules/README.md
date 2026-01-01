@@ -309,6 +309,13 @@ This triangular relationship ensures:
 
 This comprehensive diagram shows how Variables, Components, and Design work together:
 
+**Drop-ins Coverage:**
+- **Drop-in Containers** (C3) are shown in the Components Layer as `@dropins/storefront-*/` (Cart, Checkout, PDP, etc.)
+- **Commerce Blocks** (C2) use Drop-in Containers (shown with dotted arrow: C2 → C3)
+- Drop-ins receive design tokens from Variables Layer (B3 → C3)
+- Drop-ins apply EDS standards through Design Application layer (C3 → D1)
+- Drop-ins are initialized via `scripts/initializers/` and rendered in Commerce Blocks using `decorate()` function
+
 ```mermaid
 graph TB
     subgraph "Design Input"
@@ -326,7 +333,7 @@ graph TB
     subgraph "Components Layer"
         C1[SDK Components<br/>@dropins/tools/components.js]
         C2[Commerce Blocks<br/>/blocks/commerce-*/]
-        C3[Drop-in Containers<br/>@dropins/storefront-*/]
+        C3[Drop-in Containers<br/>@dropins/storefront-*/<br/>Cart, Checkout, PDP, etc.]
     end
 
     subgraph "Design Application"
@@ -337,9 +344,9 @@ graph TB
     end
 
     subgraph "Output"
-        E1[Rendered Components]
-        E2[Styled Blocks]
-        E3[Accessible UI]
+        E1[UI Components<br/>Rendered from SDK]
+        E2[Decorated Blocks<br/>Processed via decorate]
+        E3[Accessible UI<br/>WCAG 2.1 AA Compliant]
     end
 
     A1 --> B1
@@ -356,6 +363,9 @@ graph TB
     C1 --> D1
     C2 --> D1
     C3 --> D1
+
+    %% Show that Commerce Blocks use Drop-in Containers
+    C2 -.->|"Uses"| C3
 
     D1 --> D2
     D2 --> D3

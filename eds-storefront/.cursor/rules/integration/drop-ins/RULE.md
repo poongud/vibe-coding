@@ -3,6 +3,8 @@ description: "Usage guidelines for drop-ins quick start, rendering containers, s
 alwaysApply: false
 ---
 
+> **Note:** This file covers basic usage patterns. For styling and layouts, see [styling.md](./styling.md). For customization (extending, labeling, dictionaries, linking), see [customization.md](./customization.md).
+
 # Drop-ins Quick Start Guide
 
 ## Overview
@@ -382,12 +384,47 @@ Programmatic interfaces to control drop-in behavior without rendering UI:
 
 ### Slots
 
-Extension points in containers where you can inject custom content or replace default behavior:
+Extension points in containers where you can inject custom content or replace default behavior. Slots provide a powerful way to customize drop-in containers without modifying their core code.
 
+**Slot Basics:**
 - Used for deep customization beyond configuration options
 - Can render nested containers
 - Support conditional rendering
 - Can be async for dynamic content
+- Each container exposes specific slot names (e.g., `Header`, `Footer`, `Actions`)
+
+**Slot Implementation Pattern:**
+
+```javascript
+await provider.render(ContainerName, {
+  // ... other config
+  slots: {
+    SlotName: (ctx) => {
+      // ctx is the slot context element
+      // Inject custom content
+      const customElement = document.createElement('div');
+      customElement.textContent = 'Custom content';
+      ctx.appendChild(customElement);
+    },
+    AnotherSlot: async (ctx) => {
+      // Async slot for dynamic content
+      const data = await fetchData();
+      ctx.replaceWith(createCustomElement(data));
+    },
+  },
+})(block);
+```
+
+**Slot Methods:**
+- `ctx.appendChild(element)` - Add content to the slot
+- `ctx.replaceWith(element)` - Replace the entire slot content
+- `ctx.innerHTML = ''` - Clear slot content before adding new content
+
+**Slot Best Practices:**
+- Check slot availability before using (some slots may not exist in all containers)
+- Use async slots for data fetching or dynamic content
+- Maintain accessibility when replacing slot content
+- Test slot behavior across different container states
 
 ## Drop-in Specific Guides
 
@@ -426,9 +463,15 @@ The boilerplate makes using drop-ins straightforward:
 
 No manual package installation or complex configuration required. The boilerplate handles optimization, import maps, and initialization automatically.
 
+## Related Documentation
+
+- **[Styling & Layouts](./styling.md)** - Design tokens, CSS variables, layout customization
+- **[Customization](./customization.md)** - Extending drop-ins, labeling, dictionaries, linking
+
 ## References
 
 - **Drop-ins Quick Start**: https://experienceleague.adobe.com/developer/commerce/storefront/dropins/all/quick-start/
+- **Slots**: https://experienceleague.adobe.com/developer/commerce/storefront/dropins/all/slots/
 - **Drop-in Specific Guides**: https://experienceleague.adobe.com/developer/commerce/storefront/dropins/all/quick-start/#drop-in-specific-guides
 - **Drop-ins Overview**: https://experienceleague.adobe.com/developer/commerce/storefront/drop-ins/
 - **Using Drop-ins**: https://experienceleague.adobe.com/developer/commerce/storefront/drop-ins/using-drop-ins/
