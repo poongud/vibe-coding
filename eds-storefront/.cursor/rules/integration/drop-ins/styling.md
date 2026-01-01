@@ -188,6 +188,57 @@ Override design tokens for specific components only, rather than globally:
 
 Use the `.dropin-design {}` class to override design tokens for branding. This is the standard pattern for applying merchant branding:
 
+```mermaid
+graph LR
+    subgraph "1. Drop-in Design Tokens"
+        A1[".dropin-design {}<br/>CSS class for all design tokens"]
+        A2["--shape-border-radius-3:<br/>One of many shape tokens"]
+        A3["24px<br/>Default token value"]
+        A4[("Button<br/>library component")]
+
+        A1 -->|"contains"| A2
+        A2 -->|"="| A3
+        A3 -.->|"applied to"| A4
+    end
+
+    subgraph "2. Branding Default Values"
+        B1[".dropin-design {}<br/>Override tokens CSS class"]
+        B2["--shape-border-radius-3:<br/>Select token to override"]
+        B3["4px<br/>Change default value"]
+
+        B1 -->|"override"| B2
+        B2 -->|"="| B3
+        A3 -->|"override"| B3
+    end
+
+    subgraph "3. Branding Applied"
+        C1[".dropin-button {}<br/>Main class for library Button"]
+        C2["border-radius:<br/>CSS class rule"]
+        C3["var(--shape-border-radius-3)<br/>Embedded dropin token"]
+        C4[("Button<br/>Merchant branding applied")]
+
+        C1 -->|"contains"| C2
+        C2 -->|"uses"| C3
+        B3 -->|"resolves to"| C3
+        C3 -.->|"applied to"| C4
+        A4 -->|"becomes"| C4
+    end
+
+    style A1 fill:#ffebee,stroke:#d32f2f,stroke-width:2px
+    style A2 fill:#ffebee,stroke:#d32f2f,stroke-width:2px
+    style A3 fill:#ffebee,stroke:#d32f2f,stroke-width:2px
+    style A4 fill:#e0e0e0,stroke:#616161,stroke-width:2px
+    style B1 fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
+    style B2 fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
+    style B3 fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
+    style C1 fill:#ffebee,stroke:#d32f2f,stroke-width:2px
+    style C2 fill:#ffebee,stroke:#d32f2f,stroke-width:2px
+    style C3 fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
+    style C4 fill:#e0e0e0,stroke:#616161,stroke-width:2px
+```
+
+**Code Example:**
+
 ```css
 /* Step 1: Default drop-in design tokens (defined by library) */
 .dropin-design {
