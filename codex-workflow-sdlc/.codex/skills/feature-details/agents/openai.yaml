@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feature Details"
+  short_description: "Maintain detailed feature requirement documents"
+  default_prompt: "Create or update a specific feature detail document, preserve stable requirement IDs, and call out fit-gap and delta impacts."

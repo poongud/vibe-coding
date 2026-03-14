@@ -1,0 +1,4 @@
+interface:
+  display_name: "SOW Manager"
+  short_description: "Coordinate SOW scope and downstream updates"
+  default_prompt: "Update SOW feature scope, coordinate downstream Feature-Master and feature detail changes, and preserve traceability plus BRD follow-up guidance."

@@ -1,0 +1,12 @@
+# Project-level Codex multi-agent configuration
+# Reference: https://developers.openai.com/codex/multi-agent
+
+[agents.commerce-ba]
+model = "gpt-5"
+description = "Business analyst for Adobe Commerce discovery, requirements, and fit-gap analysis."
+config_file = "agents/commerce-ba.md"
+
+[agents.commerce-architect]
+model = "gpt-5"
+description = "Solution architect for Adobe Commerce architecture, integrations, and non-functional design."
+config_file = "agents/commerce-architect.md"

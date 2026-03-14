@@ -1,0 +1,4 @@
+interface:
+  display_name: "Image Prompt Writer"
+  short_description: "Turn rough visual ideas into strong image-generation prompts"
+  default_prompt: "Create or refine an image-generation prompt, keep it concise and production-ready, and provide variants only when they add meaningfully different creative directions."

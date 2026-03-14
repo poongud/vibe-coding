@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feature Master"
+  short_description: "Update the master feature tracking CSV"
+  default_prompt: "Add or edit rows in Feature-Master.csv, preserve column order, update Last_Updated, and report validation checks plus downstream follow-ups."

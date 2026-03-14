@@ -1,0 +1,4 @@
+interface:
+  display_name: "Discovery Notes"
+  short_description: "Manage discovery notes and impact summaries"
+  default_prompt: "Add or edit discovery meeting or mail notes, preserve note structure, and summarize likely downstream feature impacts."

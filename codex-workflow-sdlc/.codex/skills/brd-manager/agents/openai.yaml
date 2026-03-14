@@ -1,0 +1,4 @@
+interface:
+  display_name: "BRD Manager"
+  short_description: "Create and update versioned BRD files"
+  default_prompt: "Create or update a BRD from feature documents and delta history, preserve versioning rules, and summarize requirement and KPI changes."
