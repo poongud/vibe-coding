@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "newrelic": {
+      "command": "node",
+      "args": ["mcp-server/dist/index.js"],
+      "env": {
+        "NEW_RELIC_API_KEY": "NRAK-A76WHUA4P6C4DWOLXCV9Q2HU6G9",
+        "NEW_RELIC_ACCOUNT_ID": "2791938",
+        "NEW_RELIC_APP_NAME": "qf7u6l5qi6iqs",
+        "NEW_RELIC_INSTANCE_PROD": "qf7u6l5qi6iqs",
+        "NEW_RELIC_INSTANCE_STAGE": "qf7u6l5qi6iqs_stg",
+        "NEW_RELIC_REGION": "us"
+      }
+    }
+  }
+}
